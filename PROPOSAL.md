@@ -1,6 +1,7 @@
 # Engram Injection: Time-Keyed Parametric Memory in a Frozen Language Model
 
 Paper 3 of the time-injection series. Working spec v1, 2026-08-15.
+Measurement contract: BENCHMARKS.md. Math backbone: MATH.md.
 
 Series so far:
 
