@@ -68,10 +68,12 @@ class EngramE1:
         ids = self.tok(prompt, return_tensors="pt").input_ids.to(self.device)
         # greedy decode with chi held at tau across the whole continuation
         cur = ids
+        newline = self.tok("\n", add_special_tokens=False).input_ids
         for _ in range(max_new):
             logits = self._logits(cur, tau, self.cfg.chi_channel)
             nxt = logits[0, -1].argmax().view(1, 1)
-            cur = torch.cat([cur, nxt], dim=1)
-            if nxt.item() == self.tok.eos_token_id:
+            tid = nxt.item()
+            if tid == self.tok.eos_token_id or (newline and tid in newline):
                 break
+            cur = torch.cat([cur, nxt], dim=1)
         return self.tok.decode(cur[0, ids.shape[1]:], skip_special_tokens=True).strip()
