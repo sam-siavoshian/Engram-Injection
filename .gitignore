@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Runs, checkpoints, logs (large; adapters released via a manifest, not committed raw)
+runs/
+logs/
+reports/current/*.png
+*.pt
+*.safetensors
+*.ckpt
+
+# Data artifacts (regenerated from seeded generators; only manifests are tracked)
+data/processed/
+data/*.parquet
+data/*.jsonl
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Secrets
+.env
+*.key
