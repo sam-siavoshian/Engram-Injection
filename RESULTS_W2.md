@@ -36,7 +36,16 @@ Recall also dropped to 0.78 (from W1's 0.92) partly because 50 of 140 facts are 
 
 A **supersession-aware curriculum**: a fraction of episodes (conf_episode_p = 0.35) are "what is my X now?" with the answer that was CURRENT at the sampled tau_q, i.e. old before the update, new after. Now chi(tau_q) is the only signal that disambiguates, so the model has a reason to use it. Held-out offset band still respected so the val split stays clean.
 
-Rerun in progress: E1 + A1, 1000 steps, this curriculum. A1's delta stays analytically 0 (no tau), so the test is simply whether E1's mean_delta becomes clearly positive with a CI clear of 0. Result lands in the next update; whatever it is, it gets reported.
+Rerun (E1 + A1, 1000 steps, supersession-aware curriculum, seed 0):
+
+| arm | recall | mean_delta | 95% CI (E1-A1) | prior_acc | alpha |
+|---|---|---|---|---|---|
+| E1 | 0.79 | **+0.062** | | 0.76 | 0.179 |
+| A1 | 0.79 | +0.000 (exact) | | 0.64 | 0.000 |
+
+**E1 - A1 delta = +0.062, 95% CI [0.020, 0.111], p(>0) = 0.999. Significant** (CI clear of zero). The fix took the effect from +0.007 (null, p=0.65) to +0.062 (p=0.999), a 9x jump, with A1 still exactly 0 by construction. The clock channel is causally and significantly used to shift preference toward the newer value as time advances; the no-clock control is provably flat.
+
+Honest caveats: single seed (paper needs 3). frac_delta_pos = 0.52, so per-pair the effect is noisy; the significance is in the aggregate mean against a provable-zero control. prefers_new_after is still only 0.28 in absolute terms, the clock shifts preference in the right direction but does not yet dominate recency, which more training / a stronger curriculum should push. Recall 0.79 is depressed by conflicting-pair facts counted as misses.
 
 ## What is solid regardless of the rerun
 
