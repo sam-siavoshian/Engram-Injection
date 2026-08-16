@@ -35,8 +35,8 @@ def run_arm(arm, seed, steps, runs="runs"):
 def eval_arm(cfg, run_dir):
     m = harness.load_arm(cfg, run_dir)
     out = {"recall": harness.eval_recall(m, cfg),
-           "clock_shift": harness.eval_clock_shift(m, cfg),
-           "ordering": harness.eval_ordering(m, cfg)}
+           "clock_shift_ll": harness.eval_clock_shift_ll(m, cfg),   # headline (clean, deterministic)
+           "clock_shift": harness.eval_clock_shift(m, cfg)}
     del m
     torch.cuda.empty_cache()
     return out
@@ -54,19 +54,25 @@ if __name__ == "__main__":
     e1 = eval_arm(cfg_e1, dir_e1)
     a1 = eval_arm(cfg_a1, dir_a1)
 
-    boot = harness.paired_bootstrap_delta(
-        e1["clock_shift"]["_flip"], a1["clock_shift"]["_flip"], seed=a.seed)
+    # headline: paired bootstrap on the likelihood delta (A1 is exactly 0 per pair)
+    import numpy as np
+    e_d = np.array(e1["clock_shift_ll"]["_deltas"])
+    a_d = np.array(a1["clock_shift_ll"]["_deltas"])
+    rng = np.random.default_rng(a.seed)
+    bd = np.sort([(e_d[i] - a_d[i]).mean() for i in (rng.integers(0, len(e_d), len(e_d)) for _ in range(5000))])
+    boot = {"delta": float(e_d.mean() - a_d.mean()),
+            "ci95": [float(bd[125]), float(bd[4875])], "p_gt0": float((bd > 0).mean())}
 
     def clean(d):
         return {k: v for k, v in d.items() if not k.startswith("_")}
 
     report = {
-        "seed": a.seed, "steps": a.steps, "n_update_pairs": 25,
-        "E1": {"recall": round(e1["recall"], 3), "clock_shift": clean(e1["clock_shift"]),
-               "ordering": e1["ordering"]},
-        "A1": {"recall": round(a1["recall"], 3), "clock_shift": clean(a1["clock_shift"]),
-               "ordering": a1["ordering"]},
-        "flip_delta_bootstrap": boot,
+        "seed": a.seed, "steps": a.steps, "n_update_pairs": 25, "curriculum": "supersession-aware",
+        "E1": {"recall": round(e1["recall"], 3), "clock_shift_ll": clean(e1["clock_shift_ll"]),
+               "clock_shift": clean(e1["clock_shift"])},
+        "A1": {"recall": round(a1["recall"], 3), "clock_shift_ll": clean(a1["clock_shift_ll"]),
+               "clock_shift": clean(a1["clock_shift"])},
+        "ll_delta_bootstrap": boot,
     }
     os.makedirs("reports", exist_ok=True)
     with open(f"reports/w2_seed{a.seed}.json", "w") as f:
@@ -74,7 +80,7 @@ if __name__ == "__main__":
 
     print("\n=== W2 REPORT ===")
     print(json.dumps(report, indent=2))
-    print(f"\nHEADLINE  E1 flip={e1['clock_shift']['flip_acc']:.2f}  "
-          f"A1 flip={a1['clock_shift']['flip_acc']:.2f}  "
-          f"delta={boot['delta']:+.2f}  95% CI={boot['ci95']}  p(>0)={boot['p_gt0']:.3f}")
+    print(f"\nHEADLINE  E1 mean_delta={e1['clock_shift_ll']['mean_delta']:+.3f}  "
+          f"A1 mean_delta={a1['clock_shift_ll']['mean_delta']:+.3f}  "
+          f"E1-A1={boot['delta']:+.3f}  95%CI={[round(x,3) for x in boot['ci95']]}  p(>0)={boot['p_gt0']:.3f}")
     print(f"peak mem: {torch.cuda.max_memory_allocated()/2**30:.2f} GiB")

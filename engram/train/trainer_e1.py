@@ -11,7 +11,7 @@ import torch
 
 from ..config import EngramConfig
 from ..data.facts import build_persona_facts, DAY
-from ..data.episodes import sample_episode
+from ..data.episodes import sample_episode, current_value_episode
 from ..model_e1 import EngramE1
 from . import checkpoint
 from .metrics import MetricLog, alpha_norms
@@ -55,6 +55,7 @@ def train(cfg: EngramConfig, run_dir: str, device: str = "cuda") -> dict:
         ans = [f.answer for f in facts]
         perm = np.random.default_rng(cfg.seed).permutation(len(ans))
         facts = [f.__class__(**{**f.__dict__, "answer": ans[perm[i]]}) for i, f in enumerate(facts)]
+    updated_attrs = sorted({f.attribute for f in facts if f.conflicts_with is not None})
 
     model = EngramE1(cfg, device)
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad],
@@ -79,11 +80,19 @@ def train(cfg: EngramConfig, run_dir: str, device: str = "cuda") -> dict:
             batch_loss = 0.0
             last_kind = "recall"
             for _ in range(cfg.batch_size):
-                fact = facts[rng.integers(len(facts))]
-                prompt, answer, tau_q, last_kind = sample_episode(
-                    fact, rng, cfg.window_days, cfg.offset_holdout)
-                prompt = _maybe_time_text(prompt, fact.t_i, cfg)
-                tau = _tau_for_arm(tau_q, fact.t_i, cfg, rng)
+                # supersession-aware current-value episodes teach the clock to
+                # disambiguate updated values; the rest are recall/temporal.
+                if updated_attrs and rng.random() < cfg.conf_episode_p:
+                    prompt, answer, tau_q, last_kind = current_value_episode(
+                        facts, updated_attrs, rng, cfg.window_days, cfg.offset_holdout)
+                    fact_t = tau_q  # tau_q already the query time for these
+                else:
+                    fact = facts[rng.integers(len(facts))]
+                    prompt, answer, tau_q, last_kind = sample_episode(
+                        fact, rng, cfg.window_days, cfg.offset_holdout)
+                    fact_t = fact.t_i
+                prompt = _maybe_time_text(prompt, fact_t, cfg)
+                tau = _tau_for_arm(tau_q, fact_t, cfg, rng)
                 loss = model.loss(prompt, answer, tau) / cfg.batch_size
                 loss.backward()
                 batch_loss += loss.item() * cfg.batch_size

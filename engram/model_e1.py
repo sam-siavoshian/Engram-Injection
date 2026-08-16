@@ -64,6 +64,20 @@ class EngramE1:
                                lbl.reshape(-1), ignore_index=-100)
 
     @torch.no_grad()
+    def answer_logprob(self, prompt: str, answer: str, tau: float) -> float:
+        """Total teacher-forced log-prob of `answer` tokens given prompt + chi(tau).
+        Clean, deterministic scoring; no free generation. For A1 (no tau) this is
+        identical across tau, so the before/after margin delta is exactly zero."""
+        ids = self.tok(prompt + answer, return_tensors="pt").input_ids.to(self.device)
+        plen = self.tok(prompt, return_tensors="pt").input_ids.shape[1]
+        logits = self._logits(ids, tau, self.cfg.chi_channel)
+        logp = torch.log_softmax(logits[0].float(), dim=-1)
+        total = 0.0
+        for pos in range(plen, ids.shape[1]):
+            total += logp[pos - 1, ids[0, pos]].item()
+        return total
+
+    @torch.no_grad()
     def generate(self, prompt: str, tau: float, max_new: int = 24) -> str:
         ids = self.tok(prompt, return_tensors="pt").input_ids.to(self.device)
         # greedy decode with chi held at tau across the whole continuation

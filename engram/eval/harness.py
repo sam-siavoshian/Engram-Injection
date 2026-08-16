@@ -46,7 +46,7 @@ def eval_clock_shift(m: EngramE1, cfg: EngramConfig) -> dict:
     update time. Returns per-pair booleans so a paired bootstrap can run later."""
     facts = _facts(cfg)
     pairs = [(facts[f.conflicts_with], f) for f in facts if f.conflicts_with is not None]
-    prior_ok, cur_ok, flip = [], [], []
+    prior_ok, cur_ok, flip, changed = [], [], [], []
     for old, new in pairs:
         t_before = (old.t_i + new.t_i) / 2
         t_after = min(cfg.window_days * DAY, new.t_i + 3 * DAY)
@@ -55,11 +55,42 @@ def eval_clock_shift(m: EngramE1, cfg: EngramConfig) -> dict:
         prior_ok.append(match(a_before, old.answer))       # before update -> OLD
         cur_ok.append(match(a_after, new.answer))           # after update -> NEW
         flip.append(match(a_before, old.answer) and match(a_after, new.answer))  # both correct
+        changed.append(not match(a_before, a_after))        # clock-sensitivity: did the answer move
     n = len(pairs)
     return {"n_pairs": n,
             "prior_acc": sum(prior_ok) / n, "current_acc": sum(cur_ok) / n,
             "flip_acc": sum(flip) / n,
-            "_prior": prior_ok, "_flip": flip}
+            "sensitivity": sum(changed) / n,   # A1 is 0 by construction (no tau input)
+            "_prior": prior_ok, "_flip": flip, "_changed": changed}
+
+
+def eval_clock_shift_ll(m: EngramE1, cfg: EngramConfig) -> dict:
+    """Likelihood-based clock test (clean, deterministic). Per update pair, the
+    preference margin logP(new) - logP(old) at before-time and after-time.
+
+    delta = margin_after - margin_before. A clock-reader has delta > 0 (time
+    pushes preference toward the newer value). A1 ignores tau, so delta == 0
+    exactly, per pair. Returns per-pair deltas for a paired bootstrap.
+    """
+    facts = _facts(cfg)
+    pairs = [(facts[f.conflicts_with], f) for f in facts if f.conflicts_with is not None]
+    deltas, prefers_new_after, prefers_old_before = [], [], []
+    for old, new in pairs:
+        q = new.question
+        t_before = (old.t_i + new.t_i) / 2
+        t_after = min(cfg.window_days * DAY, new.t_i + 3 * DAY)
+        m_before = m.answer_logprob(q, new.answer, t_before) - m.answer_logprob(q, old.answer, t_before)
+        m_after = m.answer_logprob(q, new.answer, t_after) - m.answer_logprob(q, old.answer, t_after)
+        deltas.append(m_after - m_before)
+        prefers_new_after.append(m_after > 0)
+        prefers_old_before.append(m_before < 0)
+    n = len(pairs)
+    return {"n_pairs": n,
+            "mean_delta": float(np.mean(deltas)),
+            "frac_delta_pos": float(np.mean([d > 0 for d in deltas])),
+            "prefers_new_after": float(np.mean(prefers_new_after)),
+            "prefers_old_before": float(np.mean(prefers_old_before)),
+            "_deltas": [float(d) for d in deltas]}
 
 
 def eval_ordering(m: EngramE1, cfg: EngramConfig, n_q: int = 40) -> dict:

@@ -33,6 +33,7 @@ class EngramConfig:
     weight_decay: float = 0.0
     grad_clip: float = 1.0
     batch_size: int = 16       # episodes accumulated per optimizer step (joint fit, not chasing)
+    conf_episode_p: float = 0.35  # fraction of episodes that are supersession-aware current-value
     max_steps: int = 4000
     warmup_steps: int = 100
     ckpt_every: int = 200
