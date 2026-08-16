@@ -35,9 +35,18 @@ def test_prop1_bilinear_age():
 def test_facts_deterministic_and_valid():
     a = build_persona_facts(seed=0)
     b = build_persona_facts(seed=0)
-    validate(a)
+    validate(a, expected_n=100)
     assert manifest([f.__dict__ for f in a]) == manifest([f.__dict__ for f in b])
     assert len(a) == 100
+
+
+def test_facts_scale_up_update_pairs():
+    """W2: more update pairs for flip-metric power, still deterministic + valid."""
+    big = build_persona_facts(seed=0, n_updates=25, n_stable=20)
+    validate(big)
+    pairs = [f for f in big if f.conflicts_with is not None]
+    assert len(pairs) == 25
+    assert len(big) == 20 + 20 + 50 + 25 + 25  # identity+stable+2*updates+rel+event
 
 
 def test_facts_seed_changes_times_not_schema():

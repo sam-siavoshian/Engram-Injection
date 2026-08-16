@@ -65,13 +65,33 @@ PREF_STABLE = [
     ("shoe_brand", "Salomon"), ("podcast", "99 Percent Invisible"), ("beer", "hazy IPA"),
 ]
 
-# update pairs: (attribute, old_value, new_value)
+# update pairs: (attribute, old_value, new_value). First n_updates are used.
 PREF_UPDATES = [
     ("favorite_color", "blue", "forest green"),
     ("editor", "VS Code", "Neovim"),
     ("language", "Python", "Rust"),
     ("commute", "driving", "biking"),
     ("phone_wallpaper", "a mountain", "Biscuit"),
+    ("favorite_food", "pizza", "ramen"),
+    ("cuisine", "Thai", "Vietnamese"),
+    ("music_genre", "jazz", "techno"),
+    ("band", "Radiohead", "Phoenix"),
+    ("movie", "Blade Runner", "Arrival"),
+    ("book", "Dune", "Neuromancer"),
+    ("drink", "cold brew", "matcha"),
+    ("dessert", "tiramisu", "mochi"),
+    ("sport", "cycling", "running"),
+    ("season", "autumn", "spring"),
+    ("note_app", "Notion", "Obsidian"),
+    ("browser", "Chrome", "Firefox"),
+    ("keyboard", "a mechanical board", "a low-profile board"),
+    ("running_shoe", "Nike", "Hoka"),
+    ("news_source", "Twitter", "RSS feeds"),
+    ("workout_time", "mornings", "evenings"),
+    ("coffee_spot", "Stumptown", "Heart"),
+    ("streaming", "Netflix", "the Criterion Channel"),
+    ("watch", "an Apple Watch", "a Garmin"),
+    ("password_manager", "nothing", "1Password"),
 ]
 
 # relations: (attribute, text, question, answer, linking_group)
@@ -143,13 +163,19 @@ def _assign_times(n: int, rng: np.random.Generator, window_days: int) -> np.ndar
     return np.array(days) * DAY
 
 
-def build_persona_facts(seed: int = 0, window_days: int = 180) -> list[Fact]:
+def build_persona_facts(seed: int = 0, window_days: int = 180,
+                        n_updates: int = 5, n_stable: int = 20) -> list[Fact]:
+    """Deterministic fact DB. Defaults give the frozen PersonaFacts-100 (5 update
+    pairs). n_updates>5 grows the set for powered clock-shift runs (W2)."""
+    assert n_updates <= len(PREF_UPDATES) and n_stable <= len(PREF_STABLE)
     rng = np.random.default_rng(seed)
     facts: list[Fact] = []
     fid = 0
 
-    # timestamps drawn up front so the DB is a pure function of seed
-    n_total = len(IDENTITY) + len(PREF_STABLE) + 2 * len(PREF_UPDATES) + len(RELATIONS) + len(EVENTS)
+    stable = PREF_STABLE[:n_stable]
+    updates = PREF_UPDATES[:n_updates]
+    # timestamps drawn up front so the DB is a pure function of (seed, sizes)
+    n_total = len(IDENTITY) + len(stable) + 2 * len(updates) + len(RELATIONS) + len(EVENTS)
     times = _assign_times(n_total, rng, window_days)
     ti = iter(times)
 
@@ -157,13 +183,13 @@ def build_persona_facts(seed: int = 0, window_days: int = 180) -> list[Fact]:
         facts.append(Fact(fid, "identity", attr, text, q, a, float(next(ti)), (a,)))
         fid += 1
 
-    for attr, val in PREF_STABLE:
+    for attr, val in stable:
         pretty = attr.replace("_", " ")
         facts.append(Fact(fid, "preference", attr, f"My {pretty} is {val}.",
                            f"What is my {pretty}?", val, float(next(ti)), (val,)))
         fid += 1
 
-    for attr, old, new in PREF_UPDATES:
+    for attr, old, new in updates:
         pretty = attr.replace("_", " ")
         t_old = float(next(ti)); t_new = float(next(ti))
         if t_new < t_old:
@@ -192,10 +218,11 @@ def build_persona_facts(seed: int = 0, window_days: int = 180) -> list[Fact]:
     return facts
 
 
-def validate(facts: list[Fact], window_days: int = 180) -> None:
+def validate(facts: list[Fact], window_days: int = 180, expected_n: int | None = None) -> None:
     ids = [f.id for f in facts]
     assert ids == list(range(len(facts))), "ids must be dense 0..N-1"
-    assert len(facts) == 100, f"expected 100 facts, got {len(facts)}"
+    if expected_n is not None:
+        assert len(facts) == expected_n, f"expected {expected_n} facts, got {len(facts)}"
     for f in facts:
         assert f.answer.strip(), f"empty gold answer on fact {f.id}"
         assert 0 <= f.t_i <= window_days * DAY, f"fact {f.id} time out of window"

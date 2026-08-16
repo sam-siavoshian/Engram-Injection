@@ -40,6 +40,8 @@ class EngramConfig:
     keep_last: int = 3
     seed: int = 0
     window_days: int = 180
+    n_update_pairs: int = 5      # W2 powered runs raise this to 25 for flip-metric power
+    n_stable_pref: int = 20
     offset_holdout: tuple[float, float] = (5 * DAY, 9 * DAY)   # BENCHMARKS mechanism 1
     e2_layers: tuple[int, ...] = tuple(range(12, 25))
     e2_topk: int = 8

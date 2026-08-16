@@ -50,7 +50,7 @@ def train(cfg: EngramConfig, run_dir: str, device: str = "cuda") -> dict:
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
 
-    facts = build_persona_facts(cfg.seed, cfg.window_days)
+    facts = build_persona_facts(cfg.seed, cfg.window_days, cfg.n_update_pairs, cfg.n_stable_pref)
     if cfg.scramble_facts:    # C4: permute answers so text no longer maps to facts
         ans = [f.answer for f in facts]
         perm = np.random.default_rng(cfg.seed).permutation(len(ans))
