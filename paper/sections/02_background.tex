@@ -1,0 +1,119 @@
+\section{Background and Related Work}
+\label{sec:background}
+
+\subsection{Inherited from the series}
+\label{sec:inherited}
+
+We reuse the series stack unchanged, so it is background rather than
+contribution. The base model is \texttt{Qwen/Qwen2.5-3B-Instruct},\cite{qwen2025}
+frozen, in BF16. The encoding is
+%
+\begin{equation}
+\chi(\tau) = \bigl[\, \sin(\tau/T_1), \cos(\tau/T_1), \ldots,
+\sin(\tau/T_{15}), \cos(\tau/T_{15}), \; \log(1+\tau) \,\bigr] \in \mathbb{R}^{31},
+\label{eq:chi}
+\end{equation}
+%
+with the 15 timescales $T_k \in \{2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096,
+16384, 65536, 86400, 604800\}$ seconds. There is no $2\pi$ factor: the period of
+scale $k$ is $2\pi T_k$ seconds (the v15 convention of paper~1). Injection is
+AdaLN-Zero FiLM\cite{peebles2023dit} at every decoder layer except the last,
+%
+\begin{equation}
+\gamma_l = W_l^\gamma \chi(\tau) + b_l^\gamma, \qquad
+\beta_l  = W_l^\beta  \chi(\tau) + b_l^\beta, \qquad
+h' = h + \alpha_l \cdot \bigl( \gamma_l \cdot h + \beta_l \bigr),
+\label{eq:film}
+\end{equation}
+%
+elementwise, with the gate $\alpha_l$ initialized to zero so the base model is
+recovered exactly at initialization. The trainable surface is the chronometric
+projectors, low-rank adaptation (LoRA)\cite{hu2021lora} of rank 8 on the attention
+projections and the language-model head, and the per-layer $\alpha$ gates. The base
+is never in the optimizer.
+
+\subsection{Related work reduced to its equations}
+\label{sec:relwork_math}
+
+Each relevant method is one line of algebra, which is the sharpest way to state what
+this paper adds and what it does not.
+
+\paragraph{Weight-space memory.} Linear associative memory stores pairs in one
+matrix, $W = \sum_i v_i k_i^\top$, with recall exact when keys are independent and
+interference set by key overlap $k_i^\top k_j$.\cite{anderson1972,kohonen1972} ROME
+and MEMIT write a single fact as a rank-1 surgical solution of those associative
+equations.\cite{meng2022rome,meng2022memit} Fast weights add a decay term
+$A_t = \lambda A_{t-1} + \eta\, h_t h_t^\top$, and Titans learns a test-time memory
+module gated by surprise.\cite{schmidhuber1992fastweights,ba2016fastweights,titans2025}
+In all of these, recency exists only as decay; a wall clock never appears. LoRA is
+the storage substrate we use, and Cartridges distills a corpus into a trained
+key-value block, $\min_Z \mathbb{E}\, L(y \mid x, Z)$, with no time
+key.\cite{hu2021lora,cartridges2025} Cartridges also owns the efficiency bar we cite:
+$38.6\times$ memory and $26.4\times$ throughput against in-context learning.
+
+\paragraph{The closest prior work.} MEGa attaches a dedicated gated adapter to each
+event and combines them by semantic similarity, $W_{\text{eff}} = W + \sum_i
+\hat{g}_i(x)\, \Delta W_i$ with $\hat{g}$ a normalized similarity to a content
+embedding.\cite{mega2025} Our E2 with a time key reduces to MEGa exactly when the key
+is swapped for a content embedding; that is our E2-sem ablation and a head-to-head
+against the nearest neighbor inside one codebase. What MEGa lacks is any notion of
+when an event happened.
+
+\paragraph{Time encodings.} The sinusoidal block of Eq.~\eqref{eq:chi} is the feature
+map of a shift-invariant kernel,\cite{rahimi2007random,kazemi2019time2vec} a
+connection we use directly in Section~\ref{sec:kernel}. Time vectors place training
+periods in weight-difference directions, but at corpus level over discrete periods
+with no runtime channel.\cite{nylund2023timevectors} AdaLN-Zero is the injection
+mechanism, taken verbatim from diffusion transformers with the denoising timestep
+replaced by wall-clock time.\cite{peebles2023dit}
+
+\subsection{The gap, and the nearest neighbors}
+\label{sec:gap}
+
+Two literature sweeps, roughly sixty sources, returned one gap. No prior work both
+(a) writes per-fact memories into model weights and (b) keys them with a continuous
+time encoding. Each half exists on its own, so the window is closing. Table~\ref{tab:relwork}
+lists the nearest neighbors and what each lacks.
+
+\begin{table}[t]
+\centering
+\caption{Nearest prior work and the missing piece in each. No entry both writes
+per-fact weight memory and keys it with a continuous time vector.}
+\label{tab:relwork}
+\small
+\begin{tabular}{@{}p{3.4cm} p{5.2cm} p{5.6cm}@{}}
+\toprule
+Work & What it does & What it lacks \\
+\midrule
+MEGa\cite{mega2025} & Each event memory is a gated LoRA & Gate is purely semantic; no time. Closest structural overlap \\
+User-as-Engram\cite{userengram2026} & Per-user facts as edits to a hash-keyed engram table plus a shared adapter & Atemporal; hash triggers, not timestamps \\
+SPIKE\cite{spike2026} & Sparse weight edits anchored to temporal markers & Markers are discrete date strings, not continuous vectors; world facts, not episodic \\
+MaT-LoRA\cite{matlora2026} & LoRA evolving on a learned temporal manifold & Corpus-drift prediction; no per-fact memory, no elapsed-time input at inference \\
+Cartridges\cite{cartridges2025} & Corpus distilled into a trained key-value cache & Timeless. Owns the efficiency bar: $38.6\times$ memory, $26.4\times$ throughput \\
+Time vectors\cite{nylund2023timevectors} & Time periods as weight-difference directions & Corpus-level, discrete periods, no runtime channel \\
+Titans\cite{titans2025} & Test-time weight memory, surprise-gated & Recency only via decay; no explicit timestamp \\
+Zep / Graphiti\cite{zep2025} & Bi-temporal knowledge-graph memory & Non-parametric; the external baseline our method replaces \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Naming.} The word ``engram'' is crowded. A hashed n-gram lookup memory
+claimed it first,\cite{deepseekengram2026} and User-as-Engram\cite{userengram2026}
+builds on that line. The method acronym in this paper is EI regardless of the title
+brand; the manuscript title may instead use ChronoEngram to keep the series' Chrono-
+prefix, a choice noted in the source repository and left open at writing time.
+
+\subsection{External baselines and benchmarks}
+\label{sec:externals}
+
+The natural non-parametric baseline is a bi-temporal knowledge graph such as
+Zep,\cite{zep2025} which stores memory in a database and retrieves text, the design
+our method moves into the weights. For external credibility we adopt
+LongMemEval\cite{longmemeval2024} as the primary standard benchmark, with its
+timestamped multi-session histories and its temporal-reasoning and knowledge-update
+splits, and LoCoMo\cite{locomo2024} as a comparability anchor because agent-memory
+systems report it. One rule governs our own benchmark suite: no timestamp text
+appears in any evaluation query, so time enters only through
+$\chi(\tau_{\text{now}})$. A benchmark that leaks dates into the prompt tests reading,
+not temporal understanding, which is why the core suite has to be built rather than
+adopted. These external runs are future work (Section~\ref{sec:future}).

@@ -1,0 +1,254 @@
+\section{Methodology}
+\label{sec:methodology}
+
+\subsection{Objects and the target function}
+\label{sec:objects}
+
+The fact set is $F = \{(f_i, t_i)\}_{i=1}^N$: text plus write time. The base model
+$F_\theta$ is frozen; the adapter is $\phi$; the conditioned model is
+$p_{\theta,\phi}(y \mid x; \chi(\tau))$. Query time is $\tau_q$, and the age of fact
+$i$ at query time is $\Delta_i = \tau_q - t_i$. Every question our benchmarks ask
+factors as
+%
+\begin{equation}
+\mathrm{answer}(x, \tau_q) = A\bigl(\, f_{i(x)}, \; \Delta_{i(x)} \,\bigr),
+\label{eq:target}
+\end{equation}
+%
+the content of the relevant fact and its age. Plain recall uses the first argument
+only; every temporal family uses the second. The whole temporal claim therefore
+reduces to one requirement: the network must compute $\Delta_i = \tau_q - t_i$, where
+$\tau_q$ arrives as $\chi(\tau_q)$ through the channel and $t_i$ exists only inside the
+weights.
+
+\subsection{The mathematical backbone}
+\label{sec:math}
+
+Notation matches the series. For scale $k$, write $\chi_k(\tau) = (\sin(\tau/T_k),
+\cos(\tau/T_k))$. All numerical checks below ran on the shared GB10 development box;
+the summary is Table~\ref{tab:mathchecks}.
+
+\begin{proposition}[Relative age is bilinear]
+\label{prop:bilinear}
+For each scale $k$ there is a fixed bilinear map $B_k$ with
+$B_k\bigl(\chi_k(\tau_q), \chi_k(t_i)\bigr) = \chi_k(\tau_q - t_i)$.
+\end{proposition}
+
+\begin{proof}
+Let $a = \tau_q/T_k$ and $b = t_i/T_k$. The angle-difference identities
+$\sin(a-b) = \sin a \cos b - \cos a \sin b$ and $\cos(a-b) = \cos a \cos b + \sin a
+\sin b$ are each bilinear in $(\chi_k(\tau_q), \chi_k(t_i))$. Equivalently, $\chi_k$
+lives on a circle, a time shift is a rotation, and relative age is the group
+difference, computed by $R(-b)$ whose entries are linear in $\chi_k(t_i)$.
+\end{proof}
+
+The age signal is therefore present, exactly, in a low-order interaction of the two
+encodings. It is not present in either encoding alone. This is the mechanistic reason
+to expect the injection to work at all, and it dictates the injector.
+
+\begin{corollary}[FiLM is the right injector; additive is not, without depth]
+\label{cor:film}
+The FiLM term $\gamma(\chi)\cdot h$ is a product of a $\chi$-linear function with the
+weight-stored content in $h$. If the stored phase $\chi_k(t_i)$ occupies directions in
+$h$, which training can arrange, one FiLM layer followed by a linear readout already
+exposes $\sin(\Delta/T_k)$ and $\cos(\Delta/T_k)$ by Proposition~\ref{prop:bilinear}.
+Additive injection $h + W\chi$ is separable: no product between $\chi$ and stored
+content forms in one layer, so a linear readout after it cannot represent age.
+Additive is not impossible, only expensive, since downstream depth must synthesize the
+missing product.
+\end{corollary}
+
+Two checks confirm this. A ridge regression to the day-scale age phase gets
+$R^2 = 0.003$ from all raw features and $R^2 = 1.000000$ from the four day-scale
+bilinear products: the age signal lives exactly in the interaction and nowhere else.
+A small torch model classifying age bands from 50 stored facts reaches 0.928 accuracy
+with a FiLM injector and a linear readout, against 0.396 for additive (chance 0.200);
+adding one hidden layer lifts both to about 0.98, which is the ``additive needs depth''
+prediction, made and met.
+
+\begin{proposition}[Coarse-fine decomposition]
+\label{prop:coarsefine}
+$\chi$ is a two-part code. The phase blocks measure age with precision proportional to
+$T_k$ but are unambiguous only for $|\Delta| < \pi T_k$; the largest phase scale gives
+an unambiguous range of $\pi \cdot 604800\,\text{s} = 22.0$ days. The log term is a
+monotone ratio signal $\log\bigl((1+\tau_q)/(1+t_i)\bigr)$ with unbounded range but
+sensitivity that decays as $\Delta/(1+\tau)$.
+\end{proposition}
+
+The consequences are testable. Within the 180-day design window, any two facts at least
+one day apart stay separated (minimum encoding distance 1.04, no near-aliases). Ordering
+should hold in-window and develop a measurable cliff only if the window is stretched to a
+year, which motivates a future v16 encoder with month and year scales.
+
+\begin{proposition}[Temporal kernel and the need for a learned metric]
+\label{prop:kernel}
+The phase block is the feature map of the stationary kernel $K(\Delta) = \sum_{k=1}^{15}
+\cos(\Delta/T_k)$, which is what a raw dot-product gate $\langle \chi(\tau_q),
+\chi(t_i)\rangle$ computes. Its peak is $K(0)=15$ with a half-height width of 66 seconds,
+and it has sidelobes of 13.3 at 1.8 hours and about 12.5 near 7 and 14 hours.
+\end{proposition}
+
+Raw $\chi$ similarity is therefore a coincidence detector, sharp at ``same moment'' and
+useless as a day-level retrieval kernel. The E2 gate (Section~\ref{sec:e2}) must include
+a learned diagonal metric $M$ over the 30 phase dims,
+%
+\begin{equation}
+K_M(\Delta) = \chi_{\text{sc}}(\tau_q)^\top M\, \chi_{\text{sc}}(t_i)
+= \sum_k m_k \cos(\Delta/T_k), \qquad m_k \ge 0,
+\label{eq:kernelmetric}
+\end{equation}
+%
+a learned spectral reweighting that widens the kernel to whatever band the task needs.
+This is a design change to E2 that the mathematics forced before any training run. A gate
+stripped to raw similarity is predicted to confuse lags at the sidelobe positions, a
+falsifiable signature.
+
+\begin{proposition}[Exact deletion in E2]
+\label{prop:deletion}
+E2's layer output is $h + \sum_i g_i v_i^l (u_i^l \cdot h)$. Removing unit $j$ changes
+the output by exactly $g_j v_j^l (u_j^l \cdot h)$ and touches no other term, with a
+computable bound $\lVert \text{change} \rVert \le g_j \lVert v_j \rVert \lVert u_j \rVert
+\lVert h \rVert$. Monolithic E1 has no such guarantee.
+\end{proposition}
+
+Finally, the clock-shift test has a clean identity. Define the shift $\rho_\delta$ acting
+on the encoding as a rotation on each phase block and $\log(1+\tau+\delta)$ on the log dim.
+A model is temporally grounded exactly when its age-typed answers are equivariant,
+$\mathrm{answer}(x; \rho_\delta \chi(\tau)) = \mathrm{shift}_\delta[\mathrm{answer}(x;
+\chi(\tau))]$, and the clock-shift metric of Section~\ref{sec:metric} estimates the defect
+in that equivariance. A text-timestamp system has no group structure to be equivariant
+under, so the test does not even apply to it, which is itself a result.
+
+\subsection{E1: the time-baked memory adapter}
+\label{sec:e1}
+
+E1 is one memory adapter, the series LoRA stack, trained jointly on recall episodes for
+all facts. A training sample draws a simulated query time $\tau_q > t_i$ from a log-spaced
+offset grid (one minute to 90 days after $t_i$), renders a recall episode phrased relative
+to $\tau_q$ (plain recall, temporal, or linking), drives the channel with $\chi(\tau_q)$,
+and takes the loss on answer tokens only:
+%
+\begin{equation}
+\min_{\phi} \;\; \mathbb{E}_{i \sim F}\, \mathbb{E}_{\tau_q \sim Q_i}\,
+\mathbb{E}_{(x,y) \sim D_i(\tau_q)} \bigl[ -\log p_{\theta,\phi}(y \mid x;
+\chi(\tau_q)) \bigr].
+\label{eq:e1obj}
+\end{equation}
+%
+Here $D_i(\tau_q)$ renders question-answer text about $f_i$ grounded at age $\tau_q - t_i$,
+and $Q_i$ is the offset distribution with a held-out band $[5\,\text{d}, 9\,\text{d}]$
+excluded so a validation split stays clean. The timestamp $t_i$ never appears as an input
+vector; it enters only through the supervision, which is binding by correlation.
+Propositions~\ref{prop:bilinear} and Corollary~\ref{cor:film} say the hypothesis class
+reachable by FiLM plus LoRA contains the target function of Eq.~\eqref{eq:target}; the
+experiment asks whether stochastic gradient descent finds it. The inference interface stays
+a single $\chi(\tau_{\text{now}})$, identical to papers 1 and 2. The trainable surface is
+about 9.58 million parameters, roughly a 19\,MB adapter, measured.
+
+\subsection{E2: the engram bank (architecture arm, results pending)}
+\label{sec:e2}
+
+E2 gives each fact its own unit. Unit $i$ holds a frozen key buffer $k_i = \chi(t_i)$, the
+timestamp stored and inspectable rather than learned; a rank-1 value pair $(u_i^l, v_i^l)$
+on each mid-band layer ($l = 12 \ldots 24$); and a share in a gate,
+%
+\begin{equation}
+g_i = \mathrm{sigmoid}\bigl( w \cdot [\, h_{\text{mean}},\; \chi(\tau_{\text{now}}),\;
+k_i,\; \chi(\tau_{\text{now}}) \odot k_i \,] \bigr),
+\label{eq:gate}
+\end{equation}
+%
+top-$k$ sparsified, with the product term carrying the learned metric $M$ of
+Eq.~\eqref{eq:kernelmetric}. The layer contribution is $h \mathrel{+}= \sum_i g_i v_i^l
+(u_i^l \cdot h)$. Writing a fact fits its unit with the gate forced open while everything
+else is frozen, then one joint gate-calibration pass over all units adds a sparsity prior.
+Over E1 this buys exact deletion (Proposition~\ref{prop:deletion}), an analytic decay prior
+$\tilde{g}_i = g_i \exp(-(\tau_{\text{now}} - t_i)/\lambda_d)$ as an optional single-parameter
+forgetting lever, per-memory inspectability, and honest capacity accounting. The key-type
+ablation swaps $k_i = \chi(t_i)$ for a content embedding and reproduces MEGa exactly. We
+specify E2 here; its training results are not yet available and are reported as future work.
+
+\subsection{The supersession-aware curriculum}
+\label{sec:curriculum}
+
+This is the methodological contribution the empirical work surfaced. Consider an updated
+attribute, favorite color blue at $t_1$ then forest green at $t_2 > t_1$. A naive curriculum
+trains the old fact as ``favorite color $\rightarrow$ blue'' and the new fact as
+``$\rightarrow$ forest green'', each at query times spanning the whole window. At any
+$\tau_q$ after the update, both answers are training targets for the same question. The
+supervision is contradictory, so no time rule is learnable from it, and the clock channel
+stays unused. Section~\ref{sec:results} shows exactly this failure.
+
+The fix makes time the only signal that resolves the contradiction. A fraction of episodes
+(we use $p = 0.35$) are ``what is my $X$ now?'' with the answer that was \emph{current} at
+the sampled $\tau_q$: the old value before the update, the new value after. Now $\chi(\tau_q)$
+is the sole disambiguator, so the model has a reason to read it. The held-out offset band is
+still respected, so the validation split stays clean. This is a property of the supervision,
+not of scale: no amount of training on the naive curriculum can teach time-disambiguation,
+because its targets are self-contradictory.
+
+\subsection{The likelihood-based clock-shift metric}
+\label{sec:metric}
+
+Scoring free generations with a lenient containment matcher is unreliable here; on our own
+runs it reported a flip rate of 0.12 while a stricter check reported zero sensitivity on the
+same generations. We replace it with a deterministic likelihood margin. For an update pair,
+%
+\begin{equation}
+\mathrm{margin}(\tau) = \log p(\text{new value} \mid \text{question}, \chi(\tau)) -
+\log p(\text{old value} \mid \text{question}, \chi(\tau)),
+\label{eq:margin}
+\end{equation}
+%
+\begin{equation}
+\mathrm{delta} = \mathrm{margin}(\tau_{\text{after}}) - \mathrm{margin}(\tau_{\text{before}}).
+\label{eq:delta}
+\end{equation}
+%
+A clock-reader has $\mathrm{delta} > 0$: advancing time past the update pushes preference
+toward the newer value. The no-clock ablation A1 has $\mathrm{delta}$ equal to \emph{exactly}
+zero for every pair, because with no $\tau$ input its likelihoods before and after the update
+are identical. That is a provable control, not an empirical near-zero, and it is why this
+metric is the right instrument for the temporal claim. The headline number is the paired
+E1$-$A1 delta with a bootstrap confidence interval.
+
+\subsection{Data}
+\label{sec:data}
+
+PersonaFacts-100 is 100 timestamped facts about one synthetic persona across a 180-day window,
+with timestamps clustered and gapped like real chat. It spans identity (20), preferences (30,
+including 10 update pairs), relations (25, including contradiction pairs), and events (25,
+date-central). Each fact carries a programmatic gold answer, so there is no annotation debt.
+ChronoRecall-125 is the temporal suite: five families of 25 questions each, T-ABS (absolute
+anchoring), T-REL (relative age), T-ORD (ordering), T-CONF (recency conflict), and T-AGE
+(age band and staleness), every query timestamp-free and every gold answer computed from the
+fact database. Four mechanisms turn it into a measurement rather than a recall check: a held-out
+offset band as a temporal train/test split, the clock-shift coherence test of
+Section~\ref{sec:metric}, the E1-versus-A1 delta, and the T-ORD accuracy-versus-gap curve.
+PersonaFacts-1K supports the capacity curve. A rule-based extractor decides what is a memory
+worth writing, evaluated separately on labeled utterances so its quality stays orthogonal to
+the memory claim; all benchmark results run on ground-truth fact lists.
+
+\subsection{Baselines, ablations, and controls}
+\label{sec:ablations}
+
+Baselines are P0 (facts as JSON in the system prompt) and P1 (retrieval-augmented generation
+with a timestamp in each chunk). The isolating ablation is A1, the $\chi$ channel zeroed and
+everything else identical, which asks whether time-in-weights does anything. A2 puts timestamps
+in the training text with the channel off, the ``just put the date in the prompt'' alternative.
+A falsification battery C1 through C6 (no-clock, shuffled-time, constant-time, scrambled-fact,
+write-order-swap, text-time) each kills one skeptical reading; the shuffled-time and constant-time
+controls are the two a reviewer reaches for first, and both run unprompted. Every arm runs three
+seeds in the full protocol.
+
+\subsection{Engineering and reproducibility}
+\label{sec:engineering}
+
+Grounding runs use a shared NVIDIA GB10 development box, which forces production discipline: a run
+that dies at hour two must resume, not restart, and must never stomp a co-tenant's job. Checkpoints
+save only the trainable adapter, never the 3B base, with an atomic rename so a crash mid-write leaves
+no half-file, and store parameters, optimizer moments, and all RNG states so resume is exact. Every
+RNG is seeded and cuDNN is deterministic, which makes a resumed run reproduce an uninterrupted one to
+the bit (Section~\ref{sec:reliability}). Per-step metrics stream to an append-only JSONL log; a run is
+``healthy'' only when its heartbeat is fresh, its loss finite, and its gradient norm bounded, not merely
+when the process is alive. A NaN loss trips a failure sentinel immediately rather than burning hours.
