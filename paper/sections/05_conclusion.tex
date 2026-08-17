@@ -1,0 +1,79 @@
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+
+\subsection{What this paper establishes}
+
+Memory in deployed assistants lives in the prompt and carries no representation of when
+anything happened. This paper moves it into the weights and keys it by time, using the
+same 31-dimensional chronometric channel the series already trusts for the current moment.
+The case rests on three things that are done and one that is starting.
+
+The mathematics is settled and verified. Relative age is a bilinear function of the encoding
+(Proposition~\ref{prop:bilinear}), confirmed numerically to $8.2\times10^{-10}$, which is a
+mechanistic reason to expect the injection to work and which dictates a FiLM injector over an
+additive one (Corollary~\ref{cor:film}, confirmed at 0.928 versus 0.396 under a linear readout).
+The kernel analysis (Proposition~\ref{prop:kernel}) fixed the E2 gate architecture, a learned
+diagonal metric, before any training run.
+
+The empirical arm has a first result and an honest arc. Facts live in the weights: E1 recalls 92
+of 100 from the adapter alone. A likelihood-based clock-shift metric with a provably-zero control
+is null under a naive curriculum ($+0.007$, $p=0.65$) and significant under a supersession-aware
+one ($+0.062$, 95\% CI $[0.020, 0.111]$, single seed). We report the null, its root cause, and the
+fix. The central methodological finding is that the effect is a property of the supervision, not of
+scale: contradictory targets cannot teach a time rule no matter how long training runs, and the
+curriculum that removes the contradiction is what lets the clock channel be used.
+
+We are candid about the boundary. The results are single-seed and undertrained, the E2 bank is
+specified but not trained, and the capacity, speed, retention, and external-benchmark numbers are
+not yet in hand. Nothing here claims autonomous time tracking; the clock is supplied by the system,
+exactly as papers 1 and 2 scoped it.
+
+\subsection{Future work}
+\label{sec:future}
+
+The immediate work is replication and completion, in roughly this order.
+
+\begin{itemize}
+\item \textbf{Multi-seed replication.} Repeat the supersession-aware result across the three-seed
+protocol; a claim whose sign holds across seeds is the bar. A driver for this is running.
+
+\item \textbf{The E2 bank.} Train the per-fact bank, measure exact deletion against
+Proposition~\ref{prop:deletion} (target recall below 10\% for the dropped fact, neighbor recall at
+or above 95\%), and test the sidelobe prediction: a raw-similarity gate should confuse lags at 1.8,
+7, and 14 hours where a metric-gated one does not.
+
+\item \textbf{Capacity and interference.} The recall-versus-$N$ curve at $N \in \{10, 100, 1000\}$,
+with the gradient-overlap interference metric logged live, to locate where the roughly 1{,}152
+rank-1 LoRA slots begin to be shared.
+
+\item \textbf{Cost and context relief.} The cost-versus-$N$ crossover, honest about where parametric
+memory pays (many turns per fact, key-value-bound serving, large $N$) and where prompts still win
+(few turns, tiny $N$, live writes). The write-once adapter is about 19\,MB against a per-turn re-prefill
+of the same facts; Cartridges' $38.6\times$ memory and $26.4\times$ throughput over in-context learning
+is the published bar we measure against.
+
+\item \textbf{External benchmarks.} LongMemEval as the primary standard test, with each session written
+as an engram keyed by its session timestamp, and LoCoMo as a comparability anchor.
+
+\item \textbf{Retention and the capability tax.} MMLU, IFEval, and code generation before and after
+injection, gated at one point of drift, plus the control that an active clock channel must not perturb
+non-temporal generation.
+
+\item \textbf{Security, EI side.} Rerun the injection battery and the fabrication probes on the injected
+model against the vanilla baselines here, and test the memory-specific surfaces: poisoning through the
+write path, extraction of the stored corpus, and clock spoofing. Exact deletion (Proposition~\ref{prop:deletion})
+is a right-to-be-forgotten primitive with a computable bound, which we will test adversarially.
+
+\item \textbf{Encoder for lifelong horizons.} A v16 encoder with month and year scales, to push the
+ordering cliff that Proposition~\ref{prop:coarsefine} predicts outside the 180-day window and out past a
+year.
+\end{itemize}
+
+\subsection{The scoped thesis}
+
+Move memory from the prompt into the weights, key it by when using the same chronometric channel the
+series already trusts for now, and one mechanism offers context relief, flat-cost personalization,
+provable forgetting, and a first brick of temporal cognition. Each of those is to be measured and none
+oversold. What this paper delivers toward it is the mathematics in full, the reliability in full, and a
+first, single-seed, significant demonstration that the clock channel is causally used to reason about the
+age of a stored memory, against a control that is provably flat. The rest is running.

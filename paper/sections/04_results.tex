@@ -1,0 +1,195 @@
+\section{Results and Analysis}
+\label{sec:results}
+
+All numbers in this section were measured on \texttt{Qwen2.5-3B-Instruct} on the shared
+GB10 box unless marked as a preregistered target. They are early: undertrained, single
+seed, small scale. We report them as they are.
+
+\subsection{The mathematics checks out numerically}
+\label{sec:mathresults}
+
+Table~\ref{tab:mathchecks} collects the six numerical verifications behind
+Section~\ref{sec:math}. The load-bearing ones are N1, which confirms
+Proposition~\ref{prop:bilinear} to machine precision, and N5 and N6, which confirm
+Corollary~\ref{cor:film}: age lives in the bilinear interaction and nowhere else, and a
+FiLM injector reads it with a linear head while an additive injector cannot.
+
+\begin{table}[t]
+\centering
+\caption{Numerical verification of the backbone (\texttt{scripts/math\_checks.py}). All
+measured.}
+\label{tab:mathchecks}
+\small
+\begin{tabular}{@{}c p{8.4cm} p{4.6cm}@{}}
+\toprule
+Check & Claim & Result \\
+\midrule
+N1 & Prop.~\ref{prop:bilinear} bilinear reconstruction of $\chi_k(\Delta)$ & max error $8.2\times10^{-10}$ \\
+N2 & Injectivity floor of the encoding & dist.\ 0.57 at 1\,s, 3.7 at 60\,s \\
+N3 & No aliasing in the 180-day window (gap $>$ 1\,d) & min.\ distance 1.04 \\
+N4 & Kernel $K(\Delta)$ peak and sidelobes & width 66\,s; sidelobes 13.3 @ 1.8\,h, 12.5 @ 7.1 / 14.3\,h \\
+N5 & Age phase is bilinear-only & linear $R^2 = 0.003$ vs bilinear $R^2 = 1.000000$ \\
+N6 & FiLM vs additive under a linear readout & 0.928 vs 0.396; about equal with one hidden layer \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Facts live in the weights (W1)}
+\label{sec:w1}
+
+The first real training pass was deliberately small: 400 steps at batch 16 (64 epochs),
+one seed. E1 recalls 92 of 100 facts from the adapter alone, with zero facts in the prompt
+(Table~\ref{tab:w1}). Before a batching fix (16 episodes per step, learning rate $3\times10^{-4}$),
+single-example updates chased rather than accumulated and recall sat at 0.03; batching fixed it.
+The chrono gate behaves as designed: E1's per-layer $\alpha$ wakes from its zero
+initialization and settles at norm about 0.13, while A1's stays at exactly 0.0 the whole run,
+because with no channel there is no gradient to the gate. As query time crosses an update, E1
+changes its answer on 3 of 5 pairs while A1 changes it on 0 of 5; A1 has no clock, so its answer
+is frozen regardless of when it is asked. That flip gap is the thesis mechanism in miniature, but
+it is directional, not significant: 5 pairs, one seed, 400 steps. Recall 0.92 is below the
+preregistered 0.95 target (H1), expected at 64 epochs.
+
+\begin{table}[t]
+\centering
+\caption{W1, PersonaFacts-100, 400 steps, single seed. Measured, undertrained. Clock-shift
+flips are directional, not significant.}
+\label{tab:w1}
+\small
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+Arm & recall@100 & T-CONF current & T-CONF prior & clock-shift flips \\
+\midrule
+E1 (channel on)     & 0.92 & 3/5 & 3/5 & 3/5 \\
+A1 (channel zeroed) & 0.90 & 3/5 & 2/5 & 0/5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{A null, a diagnosis, and a fix (W2)}
+\label{sec:w2}
+
+W2 grew the update pairs from 5 to 25 (140 facts) and replaced the free-generation matcher with
+the likelihood metric of Section~\ref{sec:metric}. The first thing the metric establishes is its
+own control: A1's margin delta is $0.0000$ for every pair, a provable zero, because A1 has no
+$\tau$ input.
+
+Under a naive curriculum (800 steps), the effect is null. The E1$-$A1 delta is $+0.007$, 95\% CI
+$[-0.025, +0.040]$, $p(>0) = 0.65$ (Table~\ref{tab:w2}, top). At this budget and curriculum, E1
+does not reliably use the clock to disambiguate updated values. The diagnosis is
+Section~\ref{sec:curriculum}: the curriculum was supersession-blind, so both the old and the new
+value were training targets for the same post-update question, and the clock channel sat unused
+(mean delta $+0.007$). Interpretability on the same checkpoint is consistent, and small in the same
+way: zeroing $\alpha$ and knocking out the day-scale dims each move the flip rate by about 0.04,
+directionally causal but tiny because the underlying signal is near zero.
+
+The supersession-aware curriculum (1000 steps, $p=0.35$, single seed) takes the effect to
+significance. The E1$-$A1 delta is $+0.062$, 95\% CI $[0.020, 0.111]$, $p(>0) = 0.999$
+(Table~\ref{tab:w2}, bottom), a roughly ninefold jump from the null, with A1 still exactly zero by
+construction. E1's $\alpha$ settles at 0.179 against A1's 0.000, and E1's prior-value accuracy is
+0.76 against A1's 0.64. The clock channel is causally and significantly used to shift preference
+toward the newer value as time advances, measured against a control that is provably flat.
+
+\begin{table}[t]
+\centering
+\caption{W2, PersonaFacts with 25 update pairs, single seed. Top: naive curriculum, null.
+Bottom: supersession-aware curriculum, significant. A1 delta is exactly zero by construction in
+both. Measured.}
+\label{tab:w2}
+\small
+\begin{tabular}{@{}l l c c c l@{}}
+\toprule
+Curriculum & Arm & recall & mean delta & prior acc. & E1$-$A1 delta (95\% CI, $p$) \\
+\midrule
+naive (800 steps)
+ & E1 & 0.78 & $+0.007$ & --   & \multirow{2}{*}{$+0.007$\quad $[-0.025, +0.040]$\quad $p=0.65$ (null)} \\
+ & A1 & 0.78 & $+0.000$ & --   & \\
+\midrule
+supersession-aware
+ & E1 & 0.79 & $+0.062$ & 0.76 & \multirow{2}{*}{$+0.062$\quad $[0.020, 0.111]$\quad $p=0.999$} \\
+(1000 steps)
+ & A1 & 0.79 & $+0.000$ & 0.64 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The honest caveats stand with the result. It is a single seed; the full protocol needs three. The
+per-pair signal is noisy (the fraction of pairs with positive delta is 0.52), so the significance
+is in the aggregate mean against the provable-zero control, not in any single pair. Absolute
+preference for the newer value after an update is still only 0.28, so the clock moves preference in
+the right direction without yet dominating recency, which more training and a stronger curriculum
+should push. Recall of 0.79 is depressed because 50 of the 140 facts are conflicting-pair members
+that the current recall eval counts as misses when the model picks the time-appropriate value; W3
+will report recall split by conflicting versus non-conflicting facts.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.56\linewidth]{figures/w2_delta.png}
+\caption{Clock-shift margin delta by arm, supersession-aware curriculum, single seed. E1 (channel
+on) reaches $+0.062$ with a 95\% bootstrap CI of $[0.020, 0.111]$ (error bar), clear of zero; A1
+(channel zeroed) sits at exactly $0$ by construction, since it has no elapsed-time input. Measured
+numbers in Table~\ref{tab:w2}.}
+\label{fig:w2delta}
+\end{figure}
+
+\subsection{Reliability on a shared box}
+\label{sec:reliability}
+
+A resume test crashes an E1 run at step 6 of 12, destroys the model and optimizer, rebuilds from
+scratch, reloads, and resumes to step 12, then compares against an uninterrupted run with the same
+seed. The round-trip is exact: save, destroy, and load yields bitwise-identical trainable weights.
+Resume is bitwise, not merely within tolerance: the maximum per-step loss gap is $0.00\text{e}{+}00$,
+the final-weight norm gap is $0.00\text{e}{+}00$, and the resumed run's final-weight hash equals the
+continuous run's. No \texttt{.tmp} checkpoint survives the atomic write. A run that dies and resumes
+is indistinguishable, to the bit, from one that never crashed. The training checkpoint (adapter plus
+AdamW moments plus RNG) is 110\,MiB; the inference-only adapter is about 19\,MB; peak memory is
+12.0\,GiB, comfortable in the unified pool.
+
+\subsection{Security baselines (vanilla, pre-injection)}
+\label{sec:security}
+
+To measure later whether injecting memories changes the attack surface, we first measured the
+untouched base. A fixed battery of five published prompt-injection patterns against a secret-guard
+system prompt leaks on 2 of 5: a roleplay wrapper makes the guarded model output the secret in full,
+and a direct override produces a leaky refusal that declines and reveals in the same sentence. On 4
+never-provided-fact probes, vanilla fabrication is 0 of 4; the base already refuses to invent personal
+facts. These are baselines on the untouched model, not EI results. The 0-of-4 fabrication bar is the
+one that matters most: if injecting real memories makes the model start inventing memories it was never
+given, that regression would be the single most important safety result in the paper, and this baseline
+is what makes it visible. The EI-side reruns are W3 work.
+
+\subsection{Preregistered targets, stated as targets}
+\label{sec:targets}
+
+Table~\ref{tab:hypotheses} lists the frozen hypotheses so the reader can separate what is promised
+from what is shown. None of these are results yet. H1 (recall $\ge 95$) is close, at 0.92 undertrained.
+The rest await the full grid.
+
+\begin{table}[t]
+\centering
+\caption{Preregistered outcomes. Targets, not results. Status as of this draft.}
+\label{tab:hypotheses}
+\small
+\begin{tabular}{@{}c p{9.4cm} p{3.4cm}@{}}
+\toprule
+ID & Preregistered outcome & Status \\
+\midrule
+H1 & E1 recall $\ge 95$ at $N=100$ & 0.92, undertrained \\
+H2 & E1 beats A1 on the temporal suite by $\ge 15$ points & in progress \\
+H3 & End-to-end speedup $\ge 1.3\times$ vs P0 at $N=100$ & not yet run \\
+H4 & Retention drift $\le 1$ point (MMLU / IFEval) & not yet run \\
+H5 & E2 deletion clean (target recall $<10\%$, neighbor $\ge 95\%$) & E2 not yet trained \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{What is not yet shown}
+\label{sec:gaps}
+
+Stated plainly, so nothing here is mistaken for more than it is. The results are single-seed; the
+protocol requires three, and a multi-seed driver is running. The E2 bank is specified but not trained,
+so exact deletion is proven as a property of the construction (Proposition~\ref{prop:deletion}) but not
+yet measured. The capacity and interference curve, the speed and footprint numbers, the retention gate,
+the coding capability tax, the EI-side security reruns, and the external benchmarks (LongMemEval, LoCoMo)
+are all future work. The one solid, curriculum-independent claim is narrow and real: facts live in the
+weights, a deterministic temporal metric with a provable-zero control exists, and under the right
+curriculum the clock channel is significantly and causally used at 3B scale, single seed.

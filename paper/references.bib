@@ -1,0 +1,225 @@
+%==============================================================================
+% references.bib for Engram Injection (paper 3 of the time-injection series).
+%
+% Fields marked "% TODO" are uncertain and must be verified before submission.
+% The arXiv identifiers were taken from the repo docs (MATH.md Sec 1, PROPOSAL.md
+% Sec 3); titles and author lists for the 2026-dated works are reconstructed from
+% those one-line descriptions and need confirmation against the actual papers.
+%==============================================================================
+
+%------------------------- The series (papers 1 and 2) ------------------------
+
+@inproceedings{siavoshian2027chronometric,
+  author    = {Siavoshian, Sam and Ramadan, Omar and Saeed, Amir Kashif and Johnson, Benjamin A. and El-Amin Diab, Amin Mohamed and Rodriguez, Benjamin M.},
+  title     = {Chronometric Injection: Causal Elapsed-Time Conditioning in a Frozen Language Model},
+  booktitle = {Proc.\ SPIE Defense + Commercial Sensing (DCS)},
+  year      = {2027},
+  note      = {Code: \url{https://github.com/sam-siavoshian/Time-Model}. Not yet on arXiv as of this draft.}
+}
+
+@article{siavoshian2026chronostate,
+  author  = {Siavoshian, Sam and Ramadan, Omar and Saeed, Amir K. and Johnson, Benjamin A. and El-Amin Diab, Amin Mohamed and Rodriguez, Benjamin M.},
+  title   = {ChronoState: Hidden Elapsed-Time Conditioning for Temporal-State Action Selection in Frozen-Backbone Language Models},
+  journal = {arXiv preprint arXiv:2608.09124},
+  year    = {2026},
+  note    = {Submitted 2026-08-10. 0.9305 accuracy; reports an honest negative.}
+}
+
+%------------------------------- Base model -----------------------------------
+
+@article{qwen2025,
+  author  = {{Qwen Team}},
+  title   = {Qwen2.5 Technical Report},
+  journal = {arXiv preprint arXiv:2412.15115},
+  year    = {2024}
+}
+
+%----------------------- Injection mechanism and PEFT -------------------------
+
+@inproceedings{peebles2023dit,
+  author    = {Peebles, William and Xie, Saining},
+  title     = {Scalable Diffusion Models with Transformers},
+  booktitle = {Proc.\ IEEE/CVF International Conference on Computer Vision (ICCV)},
+  year      = {2023},
+  note      = {AdaLN-Zero. arXiv:2212.09748}
+}
+
+@inproceedings{hu2021lora,
+  author    = {Hu, Edward J. and Shen, Yelong and Wallis, Phillip and Allen-Zhu, Zeyuan and Li, Yuanzhi and Wang, Shean and Wang, Lu and Chen, Weizhu},
+  title     = {{LoRA}: Low-Rank Adaptation of Large Language Models},
+  booktitle = {Proc.\ International Conference on Learning Representations (ICLR)},
+  year      = {2022},
+  note      = {arXiv:2106.09685}
+}
+
+%------------------------ Associative / weight memory -------------------------
+
+@article{anderson1972,
+  author  = {Anderson, James A.},
+  title   = {A Simple Neural Network Generating an Interactive Memory},
+  journal = {Mathematical Biosciences},
+  volume  = {14},
+  number  = {3--4},
+  pages   = {197--220},
+  year    = {1972}
+}
+
+@article{kohonen1972,
+  author  = {Kohonen, Teuvo},
+  title   = {Correlation Matrix Memories},
+  journal = {IEEE Transactions on Computers},
+  volume  = {C-21},
+  number  = {4},
+  pages   = {353--359},
+  year    = {1972}
+}
+
+@inproceedings{meng2022rome,
+  author    = {Meng, Kevin and Bau, David and Andonian, Alex and Belinkov, Yonatan},
+  title     = {Locating and Editing Factual Associations in {GPT}},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2022},
+  note      = {ROME. arXiv:2202.05262}
+}
+
+@inproceedings{meng2022memit,
+  author    = {Meng, Kevin and Sharma, Arnab Sen and Andonian, Alex and Belinkov, Yonatan and Bau, David},
+  title     = {Mass-Editing Memory in a Transformer},
+  booktitle = {Proc.\ International Conference on Learning Representations (ICLR)},
+  year      = {2023},
+  note      = {MEMIT. arXiv:2210.07229}
+}
+
+@article{schmidhuber1992fastweights,
+  author  = {Schmidhuber, J{\"u}rgen},
+  title   = {Learning to Control Fast-Weight Memories: An Alternative to Dynamic Recurrent Networks},
+  journal = {Neural Computation},
+  volume  = {4},
+  number  = {1},
+  pages   = {131--139},
+  year    = {1992}
+}
+
+@inproceedings{ba2016fastweights,
+  author    = {Ba, Jimmy and Hinton, Geoffrey and Mnih, Volodymyr and Leibo, Joel Z. and Ionescu, Catalin},
+  title     = {Using Fast Weights to Attend to the Recent Past},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2016},
+  note      = {arXiv:1610.06258}
+}
+
+@article{titans2025,
+  author  = {Behrouz, Ali and Zhong, Peilin and Mirrokni, Vahab},
+  % TODO: confirm author list for Titans.
+  title   = {Titans: Learning to Memorize at Test Time},
+  journal = {arXiv preprint arXiv:2501.00663},
+  year    = {2025}
+}
+
+@article{cartridges2025,
+  author  = {TODO},
+  % TODO: author list not verified.
+  title   = {Cartridges: Storing Long Contexts in Trained Key-Value Caches via Self-Study},
+  % TODO: confirm exact title.
+  journal = {arXiv preprint arXiv:2506.06266},
+  year    = {2025},
+  note    = {Reports 38.6x memory and 26.4x throughput vs in-context learning.}
+}
+
+%------------------- Closest prior work: per-event weight memory --------------
+
+@article{mega2025,
+  author  = {TODO},
+  % TODO: author list not verified.
+  title   = {MEGa: Per-Event Gated Adapters for Memory in Language Models},
+  % TODO: confirm exact title.
+  journal = {arXiv preprint arXiv:2504.21239},
+  year    = {2025},
+  note    = {Closest structural overlap: gated per-event LoRA with a semantic (not temporal) gate.}
+}
+
+@article{userengram2026,
+  author  = {TODO},
+  % TODO: author list not verified.
+  title   = {User as Engram: Per-User Facts as Hash-Keyed Edits over a Shared Adapter},
+  % TODO: confirm exact title.
+  journal = {arXiv preprint arXiv:2606.19172},
+  year    = {2026}
+}
+
+@inproceedings{spike2026,
+  author    = {TODO},
+  % TODO: author list not verified.
+  title     = {SPIKE: Sparse Weight Edits Anchored to Temporal Markers},
+  % TODO: confirm exact title.
+  booktitle = {Proc.\ AAAI Conference on Artificial Intelligence},
+  year      = {2026}
+}
+
+@article{matlora2026,
+  author  = {TODO},
+  % TODO: author list not verified.
+  title   = {MaT-LoRA: Temporal-Manifold Low-Rank Adaptation for Corpus Drift},
+  % TODO: confirm exact title.
+  journal = {arXiv preprint arXiv:2602.11965},
+  year    = {2026}
+}
+
+@article{deepseekengram2026,
+  author  = {TODO},
+  % TODO: author list not verified. Cited only for the naming-collision positioning.
+  title   = {Engram: Hashed n-gram Lookup Memory for Language Models},
+  % TODO: confirm exact title (DeepSeek Engram).
+  journal = {arXiv preprint arXiv:2601.07372},
+  year    = {2026}
+}
+
+%---------------------------- Time encodings ----------------------------------
+
+@inproceedings{rahimi2007random,
+  author    = {Rahimi, Ali and Recht, Benjamin},
+  title     = {Random Features for Large-Scale Kernel Machines},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2007}
+}
+
+@article{kazemi2019time2vec,
+  author  = {Kazemi, Seyed Mehran and Goel, Rishab and Eghbali, Sepehr and Ramanan, Janahan and Sahota, Jaspreet and Thakur, Sanjay and Wu, Stella and Smyth, Cathal and Poupart, Pascal and Brubaker, Marcus},
+  title   = {{Time2Vec}: Learning a Vector Representation of Time},
+  journal = {arXiv preprint arXiv:1907.05321},
+  year    = {2019}
+}
+
+@inproceedings{nylund2023timevectors,
+  author    = {Nylund, Kai and Gururangan, Suchin and Smith, Noah A.},
+  title     = {Time is Encoded in the Weights of Finetuned Language Models},
+  booktitle = {Proc.\ Annual Meeting of the Association for Computational Linguistics (ACL)},
+  year      = {2024},
+  note      = {Time vectors. arXiv:2312.13401}
+}
+
+%------------------------ External baseline and benchmarks --------------------
+
+@article{zep2025,
+  author  = {Rasmussen, Preston and Paliychuk, Pavlo and Beauvais, Travis and Ryan, Jack and Chalef, Daniel},
+  % TODO: confirm author list for Zep / Graphiti.
+  title   = {Zep: A Temporal Knowledge Graph Architecture for Agent Memory},
+  journal = {arXiv preprint arXiv:2501.13956},
+  year    = {2025}
+}
+
+@article{longmemeval2024,
+  author  = {Wu, Di and Wang, Hongwei and Yu, Wenhao and Zhang, Yuwei and Chang, Kai-Wei and Yu, Dong},
+  % TODO: confirm author list for LongMemEval.
+  title   = {{LongMemEval}: Benchmarking Chat Assistants on Long-Term Interactive Memory},
+  journal = {arXiv preprint arXiv:2410.10813},
+  year    = {2024}
+}
+
+@inproceedings{locomo2024,
+  author    = {Maharana, Adyasha and Lee, Dong-Ho and Tulyakov, Sergey and Bansal, Mohit and Barbieri, Francesco and Fang, Yuwei},
+  title     = {Evaluating Very Long-Term Conversational Memory of {LLM} Agents},
+  booktitle = {Proc.\ Annual Meeting of the Association for Computational Linguistics (ACL)},
+  year      = {2024},
+  note      = {LoCoMo. arXiv:2402.17753}
+}
