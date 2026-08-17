@@ -103,13 +103,16 @@ accuracy under a linear readout). We present two designs: E1, a single time-bake
 low-rank adapter that binds facts to age by correlation, and E2, a per-fact
 engram bank with a frozen time key and a learned-metric gate that supports exact
 deletion. First runs on \texttt{Qwen2.5-3B-Instruct} recall 92 of 100 facts from
-the adapter alone. A likelihood-based clock-shift metric, whose no-clock control
-is provably zero by construction, is null under a naive training curriculum
-(E1$-$A1 margin $+0.007$, 95\% CI $[-0.025,+0.040]$) and significant under a
-supersession-aware curriculum (E1$-$A1 margin $+0.062$, 95\% CI $[0.020,0.111]$,
-single seed), which we report as the paper's central methodological finding.
-Multi-seed replication, the E2 bank, capacity, and external benchmarks are in
-progress; we state what is measured and what is not.
+the adapter alone. We introduce a likelihood-based clock-shift metric whose no-clock control
+is provably zero by construction. Under it, time-keyed disambiguation of updated
+facts is null across three seeds at this training budget: one seed appeared
+significant (margin $+0.062$, 95\% CI $[0.020,0.111]$) but two replication seeds
+were null ($-0.008$, $-0.013$), so the single-seed effect did not survive
+replication. The consistent failure mode is a primacy bias the elapsed-time
+channel is too weak to override. We report this negative result, its provable-zero
+control, and the routes to settle it (longer training, a contrastive curriculum,
+the explicit-key E2 bank) as the paper's central findings. The E2 bank, capacity,
+and external benchmarks are in progress; we state what is measured and what is not.
 \end{abstract}
 
 \keywords{temporal memory, parametric memory, model editing, low-rank adaptation,

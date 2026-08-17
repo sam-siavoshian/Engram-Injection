@@ -47,6 +47,26 @@ Rerun (E1 + A1, 1000 steps, supersession-aware curriculum, seed 0):
 
 Honest caveats: single seed (paper needs 3). frac_delta_pos = 0.52, so per-pair the effect is noisy; the significance is in the aggregate mean against a provable-zero control. prefers_new_after is still only 0.28 in absolute terms, the clock shifts preference in the right direction but does not yet dominate recency, which more training / a stronger curriculum should push. Recall 0.79 is depressed by conflicting-pair facts counted as misses.
 
+## The replication failure (this is the real W2 conclusion)
+
+Ran seeds 1 and 2 with the identical curriculum and budget. The seed-0 effect did NOT replicate:
+
+| seed | recall | mean_delta | 95% CI | p(>0) | prefers_old_before | prefers_new_after |
+|---|---|---|---|---|---|---|
+| 0 | 0.79 | **+0.062** | [0.020, 0.111] | 0.999 | 0.76 | 0.28 |
+| 1 | 0.79 | -0.008 | [-0.043, +0.030] | 0.336 | 0.68 | 0.32 |
+| 2 | 0.80 | -0.013 | [-0.050, +0.022] | 0.255 | 0.76 | 0.24 |
+
+**Seed 0 was a false positive.** Seeds 1 and 2 are null (slightly negative). Across three seeds the mean delta is essentially zero. At 1000 steps with this curriculum, the clock-disambiguation effect is NOT robustly established. Single-seed p=0.999 did not survive replication. This is exactly why the series runs 3 seeds and reports negatives, and it was caught before it became a paper claim.
+
+Diagnosable failure mode, consistent across all seeds: prefers_old_before is high (0.68-0.76), so the model correctly holds the OLD value before an update. But prefers_new_after is low (0.24-0.32), it does NOT flip to the new value after the update. The model learned a primacy bias (prefer the first-seen value) that the clock channel is too weak to override. The gate is engaged (alpha ~0.17) but not driving the right computation.
+
+## Honest standing after W2
+
+- **Solid:** facts live in weights (recall ~0.79-0.92); the likelihood metric with a provable A1=0 control; resume bitwise; the math and reliability results.
+- **NOT established:** the temporal-disambiguation claim. Null across 3 seeds at this budget.
+- **Next, to actually settle it:** (1) much more training (recall 0.79 = undertrained); (2) a contrastive curriculum that directly pits old vs new at two times to break the primacy bias; (3) more update pairs (25 is a noisy metric); (4) E2, where the timestamp key is an explicit frozen buffer rather than a signal the model must learn to use. If those still give null, the honest paper conclusion is that time-keyed disambiguation does not emerge from this injection design, which is itself a publishable finding for the series.
+
 ## What is solid regardless of the rerun
 
 1. **Facts live in weights** (recall high on non-conflicting facts).

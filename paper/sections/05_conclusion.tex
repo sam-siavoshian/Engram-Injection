@@ -16,14 +16,15 @@ The kernel analysis (Proposition~\ref{prop:kernel}) fixed the E2 gate architectu
 diagonal metric, before any training run.
 
 The empirical arm has a first result and an honest arc. Facts live in the weights: E1 recalls 92
-of 100 from the adapter alone. A likelihood-based clock-shift metric with a provably-zero control
-is null under a naive curriculum ($+0.007$, $p=0.65$) and significant under a supersession-aware
-one ($+0.062$, 95\% CI $[0.020, 0.111]$, single seed). We report the null, its root cause, and the
-fix. The central methodological finding is that the effect is a property of the supervision, not of
-scale: contradictory targets cannot teach a time rule no matter how long training runs, and the
-curriculum that removes the contradiction is what lets the clock channel be used.
+of 100 from the adapter alone. A likelihood-based clock-shift metric with a provably-zero control is
+null under a naive curriculum ($+0.007$, $p=0.65$); a supersession-aware curriculum looked
+significant at one seed ($+0.062$, $p=0.999$) but did not replicate, with two further seeds null
+($-0.008$, $-0.013$). We report the negative result plainly: at this budget, time-keyed
+disambiguation of updated facts does not emerge. What survives is a methods contribution, the
+provable-zero clock-shift metric and the supersession-aware curriculum that removes contradictory
+supervision, and a diagnosis, a primacy bias the gated-on channel is too weak to override.
 
-We are candid about the boundary. The results are single-seed and undertrained, the E2 bank is
+We are candid about the boundary. The temporal claim is unproven and undertrained, the E2 bank is
 specified but not trained, and the capacity, speed, retention, and external-benchmark numbers are
 not yet in hand. Nothing here claims autonomous time tracking; the clock is supplied by the system,
 exactly as papers 1 and 2 scoped it.
@@ -74,6 +75,7 @@ year.
 Move memory from the prompt into the weights, key it by when using the same chronometric channel the
 series already trusts for now, and one mechanism offers context relief, flat-cost personalization,
 provable forgetting, and a first brick of temporal cognition. Each of those is to be measured and none
-oversold. What this paper delivers toward it is the mathematics in full, the reliability in full, and a
-first, single-seed, significant demonstration that the clock channel is causally used to reason about the
-age of a stored memory, against a control that is provably flat. The rest is running.
+oversold. What this paper delivers toward it is the mathematics in full, the reliability in full, a
+deterministic temporal metric with a provable-zero control, and an honest negative: at this budget the
+clock channel does not yet reason reliably about the age of a stored memory. Whether a stronger design
+recovers the effect is the open question the rest of the series will answer.

@@ -1,0 +1,32 @@
+{
+  "steps": 1000,
+  "curriculum": "supersession-aware",
+  "A1_delta": 0.0,
+  "seeds": [
+    {
+      "seed": 1,
+      "recall": 0.786,
+      "mean_delta": -0.0079,
+      "ci95": [
+        -0.0428,
+        0.03
+      ],
+      "p_gt0": 0.336,
+      "prefers_old_before": 0.68,
+      "prefers_new_after": 0.32
+    },
+    {
+      "seed": 2,
+      "recall": 0.8,
+      "mean_delta": -0.0133,
+      "ci95": [
+        -0.05,
+        0.0217
+      ],
+      "p_gt0": 0.255,
+      "prefers_old_before": 0.76,
+      "prefers_new_after": 0.24
+    }
+  ],
+  "mean_delta_across_seeds": -0.0106
+}

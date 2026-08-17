@@ -71,14 +71,16 @@ gives the causal test a control that cannot be gamed, and it corrects a way the
 scoring can go wrong: a lenient text-containment matcher on free generations
 reported a spurious positive where the likelihood metric reports the true null.
 
-\item \textbf{A curriculum finding, reported as a null and a fix.} A naive curriculum
-that trains every fact across the whole future window supplies contradictory
-supervision for updated attributes, and the clock channel sits unused (E1$-$A1
-margin $+0.007$, $p=0.65$). A supersession-aware curriculum, in which a fraction of
-episodes ask for the value current at the sampled query time, makes the clock the
-only disambiguating signal and the effect becomes significant (E1$-$A1 margin
-$+0.062$, 95\% CI $[0.020, 0.111]$, single seed). The mechanism is a property of the
-supervision, not of scale.
+\item \textbf{A negative result on temporal disambiguation, honestly reported.}
+Across three seeds, time-keyed disambiguation of updated facts does not emerge at
+this training budget. One seed looked significant (E1$-$A1 margin $+0.062$, 95\% CI
+$[0.020, 0.111]$) but two replication seeds were null ($-0.008$, $-0.013$). The
+consistent failure mode is a primacy bias: the model holds the older value
+correctly before an update but does not flip to the newer value after, and the
+gated-on elapsed-time channel is too weak to override that bias. We separate a
+genuine methods contribution (the provable-zero clock-shift metric, and a
+supersession-aware curriculum that removes contradictory supervision) from the
+claim it was meant to support, which the data do not yet sustain.
 \end{enumerate}
 
 \subsection{Scope and honesty}
