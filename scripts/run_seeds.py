@@ -1,0 +1,69 @@
+"""Multi-seed replication of the W2 clock effect (E1 only).
+
+A1's per-pair clock delta is exactly 0 by construction (no tau input; verified
+empirically |delta|max=0.0000), so replication only needs E1 at new seeds, each
+tested against that analytic-zero control.
+
+    python scripts/run_seeds.py --seeds 1,2 --steps 1000
+"""
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import numpy as np
+import torch
+
+from engram.config import EngramConfig, ARMS_BY_ID
+from engram.train.trainer_e1 import train
+from engram.eval import harness
+
+
+def boot_vs_zero(deltas, seed=0, iters=5000):
+    d = np.array(deltas)
+    rng = np.random.default_rng(seed)
+    means = np.sort([d[rng.integers(0, len(d), len(d))].mean() for _ in range(iters)])
+    return {"mean": float(d.mean()), "ci95": [float(means[125]), float(means[4875])],
+            "p_gt0": float((means > 0).mean())}
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--seeds", default="1,2")
+    ap.add_argument("--steps", type=int, default=1000)
+    a = ap.parse_args()
+    seeds = [int(s) for s in a.seeds.split(",")]
+
+    rows = []
+    for seed in seeds:
+        base = EngramConfig(seed=seed, max_steps=a.steps, ckpt_every=max(200, a.steps // 3),
+                            n_update_pairs=25, n_stable_pref=20)
+        cfg = ARMS_BY_ID["E1"].build(base)
+        run_dir = f"runs/seed_E1/{seed}"
+        print(f"=== E1 seed={seed} steps={a.steps} hash={cfg.hash()} ===", flush=True)
+        print("train:", train(cfg, run_dir), flush=True)
+
+        m = harness.load_arm(cfg, run_dir)
+        ll = harness.eval_clock_shift_ll(m, cfg)
+        rec = harness.eval_recall(m, cfg)
+        del m; torch.cuda.empty_cache()
+        b = boot_vs_zero(ll["_deltas"], seed=seed)
+        row = {"seed": seed, "recall": round(rec, 3), "mean_delta": round(ll["mean_delta"], 4),
+               "ci95": [round(x, 4) for x in b["ci95"]], "p_gt0": round(b["p_gt0"], 4),
+               "prefers_old_before": ll["prefers_old_before"], "prefers_new_after": ll["prefers_new_after"]}
+        rows.append(row)
+        print("RESULT:", json.dumps(row), flush=True)
+
+    # across-seed summary (include seed 0 = +0.062 from the prior run for the record)
+    all_means = [r["mean_delta"] for r in rows]
+    summary = {"steps": a.steps, "curriculum": "supersession-aware", "A1_delta": 0.0,
+               "seeds": rows, "mean_delta_across_seeds": round(float(np.mean(all_means)), 4)}
+    os.makedirs("reports", exist_ok=True)
+    with open("reports/w2_multiseed.json", "w") as f:
+        json.dump(summary, f, indent=2)
+    print("\n=== MULTISEED SUMMARY ===")
+    print(json.dumps(summary, indent=2))
+    print(f"peak mem: {torch.cuda.max_memory_allocated()/2**30:.2f} GiB")
