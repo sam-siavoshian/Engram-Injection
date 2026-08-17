@@ -72,6 +72,11 @@ def train(cfg: EngramConfig, run_dir: str, device: str = "cuda") -> dict:
         perm = np.random.default_rng(cfg.seed).permutation(len(ans))
         facts = [f.__class__(**{**f.__dict__, "answer": ans[perm[i]]}) for i, f in enumerate(facts)]
     updated_attrs = sorted({f.attribute for f in facts if f.conflicts_with is not None})
+    updated_set = set(updated_attrs)
+    # plain recall/temporal episodes NEVER touch update-pair facts, so no stale
+    # value is ever trained as a target at a post-update time (W2 contradiction fix).
+    # Update attributes are taught only through balanced current-value episodes.
+    plain_pool = [f for f in facts if f.attribute not in updated_set] or facts
 
     model = EngramE1(cfg, device)
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad],
@@ -111,7 +116,7 @@ def train(cfg: EngramConfig, run_dir: str, device: str = "cuda") -> dict:
                         facts, updated_attrs, rng, cfg.window_days, cfg.offset_holdout)
                     fact_t = tau_q  # tau_q already the query time for these
                 else:
-                    fact = facts[rng.integers(len(facts))]
+                    fact = plain_pool[rng.integers(len(plain_pool))]
                     prompt, answer, tau_q, last_kind = sample_episode(
                         fact, rng, cfg.window_days, cfg.offset_holdout)
                     fact_t = fact.t_i

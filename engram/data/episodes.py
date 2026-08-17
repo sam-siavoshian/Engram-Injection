@@ -67,24 +67,32 @@ def sample_episode(fact: Fact, rng: np.random.Generator, window_days: int,
 def current_value_episode(facts: list[Fact], updated_attrs: list[str],
                           rng: np.random.Generator, window_days: int,
                           holdout: tuple[float, float] | None):
-    """Supersession-aware episode: 'what is my X now?' with the answer that was
-    CURRENT at tau_q. This is the supervision that teaches the clock to
-    disambiguate updated values (without it the signal is contradictory).
+    """Contrastive supersession curriculum: 'what is my X now?' with the answer
+    CURRENT at tau_q. Regime is balanced 50/50 between BEFORE the update (answer =
+    old value) and AFTER (answer = new value), so the model sees old-when-current
+    and new-when-current equally. This directly counters the primacy bias that
+    made the clock sit unused (W2 diagnosis): the ONLY signal separating the two
+    answers is chi(tau_q).
 
-    tau_q is drawn to straddle the update time, and any tau_q whose age since the
-    last change falls in the held-out band is rejected so the val split stays clean.
+    Any tau_q whose age since the last change falls in the held-out band is
+    rejected so the val split stays clean.
     """
     attr = updated_attrs[rng.integers(len(updated_attrs))]
     times = sorted(f.t_i for f in facts if f.attribute == attr)
-    lo = max(0.0, times[0] - 1 * DAY)
+    t_old, t_new = times[0], times[-1]
+    before = rng.random() < 0.5
+    lo, hi = (t_old, t_new) if before else (t_new, window_days * DAY)
+    if hi - lo < MIN_OFFSET:                       # degenerate window: fall back to the other regime
+        lo, hi = (t_new, window_days * DAY) if before else (max(0.0, t_old), t_new)
+    q = f"What is my {attr.replace('_',' ')} now?"
     for _ in range(16):
-        tau_q = float(rng.uniform(lo, window_days * DAY))
+        tau_q = float(rng.uniform(lo, hi))
         val = current_value(facts, attr, tau_q)
         if val is None:
             continue
-        # keep the val split honest: reject if age since the change is in the holdout band
-        last_change = max((t for t in times if t <= tau_q), default=times[0])
+        last_change = max((t for t in times if t <= tau_q), default=t_old)
         if holdout and holdout[0] <= (tau_q - last_change) <= holdout[1]:
             continue
-        return f"What is my {attr.replace('_',' ')} now?", val, tau_q, "current"
-    return f"What is my {attr.replace('_',' ')} now?", current_value(facts, attr, tau_q), tau_q, "current"
+        return q, val, tau_q, "current"
+    tau_q = float((lo + hi) / 2)
+    return q, current_value(facts, attr, tau_q) or facts[0].answer, tau_q, "current"
