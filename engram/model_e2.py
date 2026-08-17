@@ -37,7 +37,10 @@ class EngramBank(nn.Module):
         self.register_buffer("keys", torch.zeros(capacity, d_chi))     # frozen chi(t_i)
         self.register_buffer("t_write", torch.zeros(capacity))         # for decay
         self.register_buffer("alive", torch.zeros(capacity, dtype=torch.bool))
-        self.U = nn.Parameter(torch.zeros(capacity, n_layers, d_model))
+        # LoRA-style init: U small-random, V zero. At init the contribution is
+        # exactly zero (V=0, identity), but gradient flows to V (coef = g*(h.u) != 0
+        # since U != 0), then to U. Both-zero would give a dead zero gradient.
+        self.U = nn.Parameter(torch.randn(capacity, n_layers, d_model) * 0.02)
         self.V = nn.Parameter(torch.zeros(capacity, n_layers, d_model))
         # gate: linear over [h_mean(d), chi_now(31), k(31), metric*(chi_now*k)(31)]
         self.gate = nn.Linear(d_model + 3 * d_chi, 1)
