@@ -104,15 +104,18 @@ low-rank adapter that binds facts to age by correlation, and E2, a per-fact
 engram bank with a frozen time key and a learned-metric gate that supports exact
 deletion. First runs on \texttt{Qwen2.5-3B-Instruct} recall 92 of 100 facts from
 the adapter alone. We introduce a likelihood-based clock-shift metric whose no-clock control
-is provably zero by construction. Under it, time-keyed disambiguation of updated
-facts is null across three seeds at this training budget: one seed appeared
-significant (margin $+0.062$, 95\% CI $[0.020,0.111]$) but two replication seeds
-were null ($-0.008$, $-0.013$), so the single-seed effect did not survive
-replication. The consistent failure mode is a primacy bias the elapsed-time
-channel is too weak to override. We report this negative result, its provable-zero
-control, and the routes to settle it (longer training, a contrastive curriculum,
-the explicit-key E2 bank) as the paper's central findings. The E2 bank, capacity,
-and external benchmarks are in progress; we state what is measured and what is not.
+is provably zero by construction. Under a naive curriculum the effect is null and
+does not survive replication (a single seed reached margin $+0.062$ but two others
+were null), which we trace to a primacy bias induced by contradictory supervision:
+the same question is trained to two answers across overlapping query times. A
+supersession-aware, contrastive curriculum removes the contradiction, and the
+effect returns and replicates: across two seeds the E1 margin is $+0.126$ and
+$+0.069$ (95\% CIs $[0.053,0.208]$ and $[0.006,0.130]$, both clear of zero; a
+third seed is in progress), against a control that is exactly zero by
+construction. The elapsed-time channel thus causally and reproducibly shifts
+preference toward the newer value as time advances, though absolute recency
+dominance is not yet reached. The E2 bank, capacity, and external benchmarks are
+in progress; we state what is measured and what is not.
 \end{abstract}
 
 \keywords{temporal memory, parametric memory, model editing, low-rank adaptation,

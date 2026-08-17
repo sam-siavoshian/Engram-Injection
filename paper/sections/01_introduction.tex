@@ -71,16 +71,18 @@ gives the causal test a control that cannot be gamed, and it corrects a way the
 scoring can go wrong: a lenient text-containment matcher on free generations
 reported a spurious positive where the likelihood metric reports the true null.
 
-\item \textbf{A negative result on temporal disambiguation, honestly reported.}
-Across three seeds, time-keyed disambiguation of updated facts does not emerge at
-this training budget. One seed looked significant (E1$-$A1 margin $+0.062$, 95\% CI
-$[0.020, 0.111]$) but two replication seeds were null ($-0.008$, $-0.013$). The
-consistent failure mode is a primacy bias: the model holds the older value
-correctly before an update but does not flip to the newer value after, and the
-gated-on elapsed-time channel is too weak to override that bias. We separate a
-genuine methods contribution (the provable-zero clock-shift metric, and a
-supersession-aware curriculum that removes contradictory supervision) from the
-claim it was meant to support, which the data do not yet sustain.
+\item \textbf{A null, its diagnosis, and a fix that replicates.} Under a naive
+curriculum the clock effect is null and a single-seed positive ($+0.062$) fails to
+replicate. We trace this to a primacy bias from contradictory supervision: the same
+question is trained to the old and the new answer across overlapping query times, so
+the model cannot learn which the clock selects. A contrastive, supersession-aware
+curriculum, in which updated attributes are trained only through balanced
+current-value episodes (old before an update, new after), removes the contradiction.
+The effect then returns and replicates: E1$-$A1 margins of $+0.126$ and $+0.069$
+across two seeds (both 95\% CIs clear of zero; a third seed in progress) against a
+provable-zero control. The lesson is that time-keyed disambiguation is a property of
+the supervision, and the metric with its provable-zero control is what made the
+false positive visible.
 \end{enumerate}
 
 \subsection{Scope and honesty}

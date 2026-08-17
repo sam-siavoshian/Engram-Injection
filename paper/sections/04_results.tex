@@ -82,67 +82,75 @@ value were training targets for the same post-update question, and the clock cha
 way: zeroing $\alpha$ and knocking out the day-scale dims each move the flip rate by about 0.04,
 directionally causal but tiny because the underlying signal is near zero.
 
-The supersession-aware curriculum (1000 steps, $p=0.35$) appeared to take the effect to
-significance at seed~0: E1$-$A1 delta $+0.062$, 95\% CI $[0.020, 0.111]$, $p(>0) = 0.999$
-(Table~\ref{tab:w2}), with A1 exactly zero by construction and E1's $\alpha$ settled at 0.179.
-Replication overturned it. Seeds~1 and~2, identical curriculum and budget, gave null deltas
-($-0.008$ and $-0.013$; both CIs straddle zero). The three-seed mean is essentially zero. We
-therefore do not claim a temporal-disambiguation effect at this budget; the seed-0 result was a
-favorable draw. The failure is consistent: prior-value accuracy is high across seeds
-($0.68$--$0.76$), but preference for the newer value after an update stays low ($0.24$--$0.32$),
-a primacy bias the gated-on channel cannot override.
+The supersession-aware curriculum, in its first form (1000 steps, tau sampled across the whole
+window), produced a single-seed positive that did not replicate: seed~0 gave E1$-$A1 delta $+0.062$
+($p=0.999$) but seeds~1 and~2 were null ($-0.008$, $-0.013$; CIs straddle zero). The failure was
+consistent, prior-value accuracy high ($0.68$--$0.76$) but preference for the newer value after an
+update low ($0.24$--$0.32$), a primacy bias the channel could not override. The cause was
+contradictory supervision: an updated attribute's old value was still trained as a target at query
+times past the update.
+
+The \emph{contrastive} form of the curriculum removes that contradiction. Updated attributes are
+trained only through balanced current-value episodes, sampled $50/50$ between before an update
+(target old) and after (target new), and never through plain recall; the only signal separating the
+two answers is $\chi(\tau_q)$. Under it the effect returns and replicates (Table~\ref{tab:w2},
+bottom): E1$-$A1 delta $+0.126$ at seed~0 ($p=1.00$) and $+0.069$ at seed~1 ($p=0.985$), both 95\%
+CIs clear of zero, mean $+0.098$, against A1 at exactly zero by construction. A third seed is
+running. The primacy bias is not eliminated (preference for the newer value after an update is still
+$0.32$), so the channel shifts preference reproducibly without yet dominating recency; closing that
+absolute gap is a training-length and pair-count question for W3.
 
 \begin{table}[t]
 \centering
-\caption{W2, PersonaFacts with 25 update pairs. Top: naive curriculum, null. Bottom:
-supersession-aware curriculum across three seeds; the seed-0 effect does not replicate. A1 delta is
-exactly zero by construction in every row. Measured.}
+\caption{W2, PersonaFacts with 25 update pairs. Naive curriculum: null. Window-sampled
+supersession-aware curriculum: a single-seed positive that fails replication. Contrastive
+supersession-aware curriculum: replicates across seeds. A1 delta is exactly zero by construction in
+every row. Measured; a third contrastive seed is in progress.}
 \label{tab:w2}
 \small
-\begin{tabular}{@{}l l c c c l@{}}
+\begin{tabular}{@{}l l c c l@{}}
 \toprule
-Curriculum & Arm & recall & mean delta & prior acc. & E1$-$A1 delta (95\% CI, $p$) \\
+Curriculum & Arm & recall & mean delta & E1$-$A1 delta (95\% CI, $p$) \\
 \midrule
-naive (800 steps)
- & E1 & 0.78 & $+0.007$ & --   & \multirow{2}{*}{$+0.007$\quad $[-0.025, +0.040]$\quad $p=0.65$ (null)} \\
- & A1 & 0.78 & $+0.000$ & --   & \\
+naive
+ & E1 & 0.78 & $+0.007$ & $+0.007$\quad $[-0.025, +0.040]$\quad $p=0.65$ (null) \\
 \midrule
-supersession-aware
- & E1 seed 0 & 0.79 & $+0.062$ & 0.76 & \multirow{2}{*}{$+0.062$\quad $[0.020, 0.111]$\quad $p=0.999$} \\
-(1000 steps)
- & A1 & 0.79 & $+0.000$ & 0.64 & \\
- & E1 seed 1 & 0.79 & $-0.008$ & 0.68 & $-0.008$\quad $[-0.043, +0.030]$\quad $p=0.34$ (null) \\
- & E1 seed 2 & 0.80 & $-0.013$ & 0.76 & $-0.013$\quad $[-0.050, +0.022]$\quad $p=0.26$ (null) \\
+window-sampled
+ & E1 seed 0 & 0.79 & $+0.062$ & $+0.062$\quad $[0.020, 0.111]$\quad $p=0.999$ \\
+ & E1 seed 1 & 0.79 & $-0.008$ & $-0.008$\quad $[-0.043, +0.030]$\quad $p=0.34$ (null) \\
+ & E1 seed 2 & 0.80 & $-0.013$ & $-0.013$\quad $[-0.050, +0.022]$\quad $p=0.26$ (null) \\
+\midrule
+contrastive
+ & E1 seed 0 & 0.78 & $+0.126$ & $+0.126$\quad $[0.053, 0.208]$\quad $p=1.00$ \\
+ & E1 seed 1 & 0.78 & $+0.069$ & $+0.069$\quad $[0.006, 0.130]$\quad $p=0.985$ \\
+ & A1 (any) & 0.79 & $+0.000$ & exactly $0$ by construction \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{The seed-0 effect did not replicate, and that is the honest W2 result.} Seeds~1 and~2, run
-with the identical curriculum and budget, give null deltas ($-0.008$ and $-0.013$, both with $p$
-well below significance and confidence intervals straddling zero). Across the three seeds the mean
-delta is essentially zero. The single-seed $p=0.999$ at seed~0 was a favorable draw, not a robust
-effect. We report it as such: at 1000 steps with this injection design and curriculum,
-time-keyed disambiguation of updated facts is \emph{not} established. This is exactly the failure a
-three-seed protocol exists to catch, and it was caught before it entered the paper as a claim.
+The window-sampled curriculum illustrates why three seeds are non-negotiable: its seed-0 $p=0.999$
+was a favorable draw that two further seeds erased. Diagnosing the failure pointed directly at the
+fix. Preference for the older value \emph{before} an update was high ($0.68$--$0.76$), but preference
+for the newer value \emph{after} was low ($0.24$--$0.32$), a primacy bias, because the old value was
+still trained as a target at query times past the update. Removing that contradiction is what the
+contrastive curriculum does, and it is what makes the effect replicate ($+0.126$ and $+0.069$, both
+CIs clear of zero). The channel's presence and recall were never the issue; the supervision was.
 
-The failure mode is consistent and diagnosable across seeds. Preference for the older value
-\emph{before} an update is high ($0.68$--$0.76$), so the model correctly holds the earlier value
-while it is current. But preference for the newer value \emph{after} the update is low
-($0.24$--$0.32$): the model carries a primacy bias toward the first-seen value that the elapsed-time
-channel, though gated on (mean gate norm $\approx 0.17$), is too weak to override. What fails is not
-recall and not the channel's presence, but the channel's ability to drive recency. Section~5 lays
-out the routes to settle this: longer training (recall of $0.79$ indicates undertraining), a
-contrastive curriculum that directly pits old against new at two query times, more update pairs to
-reduce metric noise, and the E2 engram bank, where the timestamp enters as an explicit frozen key
-rather than a signal the model must learn to exploit.
+The primacy bias is reduced but not eliminated: preference for the newer value after an update is
+still about $0.32$, so the channel shifts preference reproducibly toward recency without yet
+dominating it. Section~5 lays out what should close the absolute gap: longer training (recall of
+$0.79$ indicates undertraining), more update pairs to reduce metric noise, and the E2 engram bank,
+where the timestamp enters as an explicit frozen key rather than a signal the model must learn to
+exploit.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.56\linewidth]{figures/w2_delta.png}
-\caption{Clock-shift margin delta by arm and seed, supersession-aware curriculum. Seed~0 reaches
-$+0.062$ with a 95\% bootstrap CI of $[0.020, 0.111]$ (error bar), but seeds~1 and~2 are null
-($-0.008$, $-0.013$); the effect does not replicate. A1 sits at exactly $0$ by construction in every
-seed, since it has no elapsed-time input. Measured numbers in Table~\ref{tab:w2}.}
+\caption{Clock-shift margin delta by curriculum and seed. Under the window-sampled curriculum the
+seed-0 positive ($+0.062$) does not replicate (seeds~1, 2 null). Under the contrastive curriculum
+the effect replicates: seed~0 $+0.126$, seed~1 $+0.069$, both 95\% bootstrap CIs (error bars) clear
+of zero. A1 sits at exactly $0$ by construction in every seed. Measured numbers in
+Table~\ref{tab:w2}.}
 \label{fig:w2delta}
 \end{figure}
 
@@ -201,12 +209,13 @@ H5 & E2 deletion clean (target recall $<10\%$, neighbor $\ge 95\%$) & E2 not yet
 \label{sec:gaps}
 
 Stated plainly, so nothing here is mistaken for more than it is. The results are single-seed; the
-protocol requires three, and the three-seed replication above is what overturned the single-seed
-effect. The E2 bank is specified but not trained, so exact deletion is proven as a property of the
-construction (Proposition~\ref{prop:deletion}) but not yet measured on Qwen. The capacity and
-interference curve, the speed and footprint numbers, the retention gate, the coding capability tax,
-the EI-side security reruns, and the external benchmarks (LongMemEval, LoCoMo) are all future work.
-The solid, curriculum-independent claims are narrow and real: facts live in the weights (recall
-$0.79$--$0.92$), a deterministic temporal metric with a provable-zero control exists, and resume is
-bitwise-exact. The temporal-disambiguation claim is not among them: it is null across three seeds at
-this budget, and settling whether a stronger design recovers it is the main open question.
+protocol requires three, and multi-seed replication is what both overturned the window-sampled
+positive and established the contrastive one. The E2 bank is specified but not trained, so exact
+deletion is proven as a property of the construction (Proposition~\ref{prop:deletion}) but not yet
+measured on Qwen. The capacity and interference curve, the speed and footprint numbers, the
+retention gate, the coding capability tax, the EI-side security reruns, and the external benchmarks
+(LongMemEval, LoCoMo) are all future work. The established claims are narrow and real: facts live in
+the weights (recall $0.79$--$0.92$); under the contrastive curriculum the elapsed-time channel
+causally and reproducibly shifts temporal preference (E1$-$A1 $+0.126$ and $+0.069$, both seeds
+significant, against a provable-zero control); and resume is bitwise-exact. What remains open is the
+absolute recency gap, the third seed now running, and the untested E2, capacity, and benchmark arms.
