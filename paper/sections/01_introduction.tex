@@ -1,0 +1,91 @@
+\section{Introduction}
+\label{sec:intro}
+
+A deployed assistant remembers a user by re-reading a block of facts pasted into
+its prompt every turn, as a system prompt or as retrieved chunks. Two properties
+follow from that design. Memory lives outside the model weights, and the model
+carries no representation of \emph{when} anything was said. It can repeat that the
+user moved to a new city, but it cannot answer whether that happened last week or
+last year unless the date is spelled out in the text it just read.
+
+This paper is the third in a series on injecting time into frozen language models.
+The organizing chain is short:
+%
+\begin{equation}
+\text{temporal understanding} \;\longleftarrow\; \text{memory} \;\longleftarrow\;
+\text{context window}.
+\label{eq:chain}
+\end{equation}
+%
+Paper~1, Chronometric Injection,\cite{siavoshian2027chronometric} routes a
+31-dimensional elapsed-time channel into a frozen Qwen residual stream through
+per-layer adaptive layer normalization with zero initialization (AdaLN-Zero) and
+feature-wise linear modulation. Paper~2, ChronoState,\cite{siavoshian2026chronostate}
+composes that hidden elapsed-time signal with symbolic task state and reports an
+honest negative alongside its positive result: a prompt-plus-adapter baseline still
+beats the hidden channel on some tasks. Both papers inject \emph{now}. This paper
+injects \emph{then}.
+
+\subsection{The idea}
+
+A fact is a pair $(f_i, t_i)$: text and the wall-clock time it was stated. We write
+the fact into a small adapter over a frozen base model, and we bind it to
+$\chi(t_i)$, the same 31-dimensional chronometric basis the series already uses for
+the current time. The timestamp $t_i$ is never presented to the model as an input
+vector. It enters only through supervision: every training episode about $f_i$ is
+phrased relative to a sampled query time $\tau_q > t_i$ and driven by $\chi(\tau_q)$,
+so the language the model learns to produce is grounded at the fact's age
+$\Delta_i = \tau_q - t_i$. At inference the interface is identical to papers~1 and~2:
+a single $\chi(\tau_{\text{now}})$. The gap between write time and query time
+becomes a quantity the forward pass computes with, not one the prompt spells out.
+
+One temporal representation serves both directions, \emph{now} and \emph{then}. That
+is the elegance claim of the series, and it is what makes memory-in-weights and
+time-in-weights a single mechanism rather than two.
+
+\subsection{Contributions}
+
+We are honest about the stage of the work. The mathematics is settled and verified
+numerically; the empirical arm has early, single-seed results at 3B scale, a
+reported null, and a fix. We claim the following.
+
+\begin{enumerate}
+\item \textbf{A method for time-keyed parametric memory.} Two designs over one frozen
+base: E1, a monolithic time-baked low-rank adapter that binds facts to age by
+correlation (Section~\ref{sec:e1}); and E2, a per-fact engram bank with a frozen
+time key and a learned-metric gate that buys exact deletion, analytic decay, and
+per-memory inspectability (Section~\ref{sec:e2}). E2's architecture is specified
+here; its training results are pending and labeled as such.
+
+\item \textbf{A mechanistic reason the injection can work.} Relative age is a bilinear
+function of the encoding (Proposition~\ref{prop:bilinear}), verified to a maximum
+reconstruction error of $8.2\times10^{-10}$. This is why a single FiLM layer can
+expose age while additive injection cannot without extra depth
+(Corollary~\ref{cor:film}), a prediction we confirm on a controlled probe
+(0.928 versus 0.396 age-band accuracy under a linear readout).
+
+\item \textbf{A clock-shift metric with a provable control.} We score the temporal
+claim by a likelihood margin under a shifted clock. The no-clock ablation A1 has a
+margin delta of exactly zero, by construction, because it has no time input. That
+gives the causal test a control that cannot be gamed, and it corrects a way the
+scoring can go wrong: a lenient text-containment matcher on free generations
+reported a spurious positive where the likelihood metric reports the true null.
+
+\item \textbf{A curriculum finding, reported as a null and a fix.} A naive curriculum
+that trains every fact across the whole future window supplies contradictory
+supervision for updated attributes, and the clock channel sits unused (E1$-$A1
+margin $+0.007$, $p=0.65$). A supersession-aware curriculum, in which a fraction of
+episodes ask for the value current at the sampled query time, makes the clock the
+only disambiguating signal and the effect becomes significant (E1$-$A1 margin
+$+0.062$, 95\% CI $[0.020, 0.111]$, single seed). The mechanism is a property of the
+supervision, not of scale.
+\end{enumerate}
+
+\subsection{Scope and honesty}
+
+The numbers in this paper are from an undertrained, single-seed 3B setup. Multi-seed
+replication is running, the E2 bank is not yet trained, and the capacity curve and
+external benchmarks (LongMemEval, LoCoMo) are future work. We mark every measured
+number as measured and every preregistered target as a target. The series reports its
+own negatives; ChronoState printed one, and so does Section~\ref{sec:results} of this
+paper.

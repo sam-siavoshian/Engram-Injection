@@ -1,0 +1,136 @@
+%==============================================================================
+% Engram Injection: Time-Keyed Parametric Memory in a Frozen Language Model
+% Paper 3 of the time-injection series. SPIE proceedings manuscript.
+%
+% Working alternative title (Sam decides at writing time): "ChronoEngram:
+% Time-Keyed Parametric Memory in a Frozen Language Model". See PROPOSAL.md
+% Section 3 for the naming discussion (Engram vs ChronoEngram, DeepSeek Engram
+% collision). Title brand is still open; EI stays the method acronym either way.
+%
+%------------------------------------------------------------------------------
+% COMPILE (do NOT commit build artifacts):
+%   pdflatex main
+%   bibtex   main
+%   pdflatex main
+%   pdflatex main
+% Requires spie.cls and spiebib.bst on the TeX path (SPIE author template).
+% These are NOT vendored here; download from the SPIE manuscript template.
+%
+%------------------------------------------------------------------------------
+% WHAT IS REAL vs PLACEHOLDER IN THIS DRAFT (read before editing numbers):
+%
+%   REAL, MEASURED (safe to cite as results, all from the repo docs):
+%     - Math checks N1-N6 (MATH.md Sec 6): age bilinear to 8.2e-10; FiLM 0.928
+%       vs additive 0.396 under a linear readout; kernel peak 15, width 66 s.
+%     - W1 (RESULTS_W1.md): E1 recall@100 = 0.92, batched, 400 steps / 64 epochs,
+%       UNDERPOWERED. Clock-shift flips E1 3/5 vs A1 0/5, DIRECTIONAL not
+%       significant. alpha wakes to ~0.13 (E1), 0.0 (A1).
+%     - W2 (RESULTS_W2.md, reports/w2_seed0.json): naive curriculum NULL, E1-A1
+%       delta +0.007, CI[-0.025,+0.040], p=0.65. Supersession-aware curriculum
+%       SIGNIFICANT, E1-A1 delta +0.062, CI[0.020,0.111], p(>0)=0.999. SINGLE
+%       SEED (seed 0). A1 delta == 0 by construction (provable control).
+%     - Resume bitwise-exact (ENGINEERING.md Sec 9): loss gap 0.00, SHA match.
+%     - Vanilla security baseline (EVAL_AND_THESIS.md Sec 6): injection 2/5,
+%       fabrication 0/4. These are BASELINES on untouched Qwen, NOT EI numbers.
+%     - Adapter 9.58M params, ~19 MB (measured on Spark).
+%
+%   PREREGISTERED TARGETS (marked in-text as targets, NOT results): H1-H5.
+%
+%   PENDING / IN PROGRESS (do NOT report as done; flagged as future work):
+%     - Multi-seed replication (only seed 0 exists; run_seeds.py added).
+%     - E2 engram bank: architecture arm, NO training results yet.
+%     - Capacity/interference curve (PersonaFacts-1K).
+%     - External benchmarks: LongMemEval, LoCoMo, PersonaMem, Test of Time.
+%     - Speed/footprint numbers, retention gate, coding tax, EI-side security.
+%     - Figures: placeholders below; real figures land in reports/current/.
+%
+%   PLACEHOLDER TEXT flagged with TODO(saam): acknowledgments wording (must be
+%   replaced with the EXACT JHU CIT paragraph from the series manuscript),
+%   uncertain bib fields (marked % TODO in references.bib).
+%==============================================================================
+
+\documentclass[]{spie}  % US letter. Use [a4paper] for A4.
+
+\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+
+% Lightweight theorem environments (spie.cls does not define them).
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+
+\renewcommand{\baselinestretch}{1.0}
+
+\title{Engram Injection: Time-Keyed Parametric Memory in a Frozen Language Model}
+
+% ChronoEngram is the working alternative title brand (see header comment).
+
+\author[a]{Sam Siavoshian}
+\author[b]{Omar Ramadan}
+\author[b]{Amir Kashif Saeed}
+\author[b]{Benjamin A. Johnson}
+\author[b]{Amin Mohamed El-Amin Diab}
+\author[b]{Benjamin M. Rodriguez}
+
+\affil[a]{Independent Researcher, California, USA}
+\affil[b]{Johns Hopkins University, Whiting School of Engineering, Baltimore, MD, USA}
+
+\authorinfo{Further author information: (Send correspondence to S.S.)\\
+S.S.: E-mail: samsiavoshian2009@gmail.com}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Language models remember a user by re-reading facts pasted into the prompt every
+turn, so memory sits outside the weights and the model has no representation of
+when anything happened. This paper, the third in a series on injecting time into
+frozen language models, writes conversation facts into adapter weights and keys
+each fact to the moment it occurred using the same 31-dimensional chronometric
+encoding the series already uses for the current time. At query time the existing
+channel carries the current time, so the gap between write time and query time
+becomes a quantity the forward pass computes with rather than one the prompt has
+to spell out. We give a mechanistic reason to expect this to work: relative age,
+query time minus write time, is a bilinear function of the encoding, verified
+numerically to a maximum error of $8.2\times10^{-10}$, which also explains why
+the series' feature-wise linear modulation (FiLM) injector represents age with a
+single layer while additive injection does not (0.928 versus 0.396 age-band
+accuracy under a linear readout). We present two designs: E1, a single time-baked
+low-rank adapter that binds facts to age by correlation, and E2, a per-fact
+engram bank with a frozen time key and a learned-metric gate that supports exact
+deletion. First runs on \texttt{Qwen2.5-3B-Instruct} recall 92 of 100 facts from
+the adapter alone. A likelihood-based clock-shift metric, whose no-clock control
+is provably zero by construction, is null under a naive training curriculum
+(E1$-$A1 margin $+0.007$, 95\% CI $[-0.025,+0.040]$) and significant under a
+supersession-aware curriculum (E1$-$A1 margin $+0.062$, 95\% CI $[0.020,0.111]$,
+single seed), which we report as the paper's central methodological finding.
+Multi-seed replication, the E2 bank, capacity, and external benchmarks are in
+progress; we state what is measured and what is not.
+\end{abstract}
+
+\keywords{temporal memory, parametric memory, model editing, low-rank adaptation,
+time encoding, frozen language model, personalization, machine unlearning}
+
+\input{sections/01_introduction}
+\input{sections/02_background}
+\input{sections/03_methodology}
+\input{sections/04_results}
+\input{sections/05_conclusion}
+
+\acknowledgments
+% TODO(saam): replace the paragraph below with the EXACT acknowledgments text
+% from the series manuscript preamble (the JHU CIT program wording). The version
+% here preserves structure and attribution only; it is a placeholder, not the
+% canonical wording used in papers 1 and 2.
+This work was carried out in part through the Johns Hopkins University Whiting
+School of Engineering CIT program. The authors thank the program's mentors and
+staff for their guidance. Grounding runs used a shared NVIDIA GB10 development
+system; we thank its owner for the access and the coordination.
+
+\bibliography{references}
+\bibliographystyle{spiebib}
+
+\end{document}
