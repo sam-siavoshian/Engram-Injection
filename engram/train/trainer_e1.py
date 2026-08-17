@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import signal
 import time
 
 import numpy as np
@@ -15,6 +16,21 @@ from ..data.episodes import sample_episode, current_value_episode
 from ..model_e1 import EngramE1
 from . import checkpoint
 from .metrics import MetricLog, alpha_norms
+
+
+_PREEMPT = {"stop": False}
+
+
+def _install_preempt_handler():
+    """SIGTERM/SIGINT -> checkpoint at the next step boundary and exit clean.
+    Lets Omar preempt the shared GPU without corrupting a run (ENGINEERING 5.2)."""
+    def handler(signum, frame):
+        _PREEMPT["stop"] = True
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            signal.signal(sig, handler)
+        except (ValueError, OSError):
+            pass  # not in main thread (e.g. under a test runner); skip
 
 
 def _lr_at(step: int, cfg: EngramConfig) -> float:
@@ -68,8 +84,16 @@ def train(cfg: EngramConfig, run_dir: str, device: str = "cuda") -> dict:
         start = checkpoint.load(ck, model, opt, device) + 1
         metrics.write(event="resume", step=start, ckpt=os.path.basename(ck))
 
+    _PREEMPT["stop"] = False
+    _install_preempt_handler()
+
     try:
         for step in range(start, cfg.max_steps):
+            if _PREEMPT["stop"]:
+                _save_rotate(run_dir, model, opt, step, cfg.keep_last)
+                metrics.write(event="preempted", step=step)
+                _sentinel(run_dir, ".preempted", {"step": step, "resumable": True})
+                return {"status": "preempted", "step": step}
             lr = _lr_at(step, cfg)
             for g in opt.param_groups:
                 g["lr"] = lr
