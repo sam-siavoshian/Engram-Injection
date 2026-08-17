@@ -1,0 +1,48 @@
+{
+  "seed": 0,
+  "steps": 1000,
+  "n_update_pairs": 25,
+  "curriculum": "supersession-aware",
+  "E1": {
+    "recall": 0.793,
+    "clock_shift_ll": {
+      "n_pairs": 25,
+      "mean_delta": 0.062123323260129835,
+      "frac_delta_pos": 0.52,
+      "prefers_new_after": 0.28,
+      "prefers_old_before": 0.76
+    },
+    "clock_shift": {
+      "n_pairs": 25,
+      "prior_acc": 0.76,
+      "current_acc": 0.4,
+      "flip_acc": 0.2,
+      "sensitivity": 0.16
+    }
+  },
+  "A1": {
+    "recall": 0.786,
+    "clock_shift_ll": {
+      "n_pairs": 25,
+      "mean_delta": 0.0,
+      "frac_delta_pos": 0.0,
+      "prefers_new_after": 0.32,
+      "prefers_old_before": 0.68
+    },
+    "clock_shift": {
+      "n_pairs": 25,
+      "prior_acc": 0.64,
+      "current_acc": 0.4,
+      "flip_acc": 0.08,
+      "sensitivity": 0.0
+    }
+  },
+  "ll_delta_bootstrap": {
+    "delta": 0.062123323260129835,
+    "ci95": [
+      0.02003424924772844,
+      0.11134811957352213
+    ],
+    "p_gt0": 0.9994
+  }
+}
