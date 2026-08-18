@@ -55,8 +55,14 @@ def main():
     fact_emb = torch.stack([embed(f.text) for f in facts])       # (N, d)
 
     @torch.no_grad()
-    def answer(prompt, max_new=16):
-        ids = tok(prompt, return_tensors="pt").input_ids.to("cuda")
+    def answer(user_content, max_new=16):
+        # chat-formatted + concise instruction, so retrieval (0.96 @top4) is not lost
+        # in verbose generation. Prompt tokens counted on the full templated input.
+        text = tok.apply_chat_template(
+            [{"role": "system", "content": "Answer with just the value, as few words as possible."},
+             {"role": "user", "content": user_content}],
+            tokenize=False, add_generation_prompt=True)
+        ids = tok(text, return_tensors="pt").input_ids.to("cuda")
         out = base.generate(ids, max_new_tokens=max_new, do_sample=False, pad_token_id=tok.eos_token_id)
         return tok.decode(out[0, ids.shape[1]:], skip_special_tokens=True).strip(), ids.shape[1]
 
