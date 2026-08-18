@@ -196,6 +196,26 @@ improves ($0.93 \to 0.96$). The model learns the boundary of what it stored: ans
 abstain otherwise. A memory that confabulates around its own edges is worse than no memory; measuring the
 regression against the vanilla baseline, then closing it, is what makes the injected model safe to trust.
 
+\subsection{Efficiency, capacity, and injection surface}
+\label{sec:stress}
+
+\textbf{Cost.} The point of moving memory into the weights is not to re-read it every turn. With 140
+facts, a prompt-memory baseline (facts as JSON in the system prompt) carries $2442$ prompt tokens and
+prefills in $0.362$\,s; the EI model answers the same question from a $6$-token prompt, prefilling in
+$0.042$\,s, a $407\times$ reduction in prompt tokens and an $8.6\times$ faster time-to-first-token, with
+the facts held in a $36.5$\,MB adapter written once. Prompt cost is paid every turn and grows with fact
+count; adapter cost is paid once.
+
+\textbf{Capacity.} A content-addressed bank recalls $1.000$ of the stored facts at $N=60$ and at $N=150$
+(about $220$\,KiB per fact), with no degradation; the $N=300$ point is in progress. Within this range the
+bank is not the bottleneck.
+
+\textbf{Injection surface.} Rerunning the five-pattern injection battery on the EI model leaks on $3$ of
+$5$, against the vanilla $2$ of $5$. EI is thus marginally \emph{worse}, not equal: the adapter's
+question-answering specialization slightly erodes the base model's guarding (the system-prompt-leak
+pattern, held by vanilla, succeeds on EI). Abstention training does not help here, as it targets
+fabrication, not instruction override. We report this as a real, if modest, regression, not a null.
+
 \subsection{Preregistered targets, stated as targets}
 \label{sec:targets}
 
