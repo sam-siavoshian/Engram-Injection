@@ -1,0 +1,14 @@
+{
+  "coding_pass_at_1": {
+    "base": "12/12",
+    "ei": "12/12",
+    "delta": 0.0,
+    "n": 12,
+    "note": "easy set; EI coding-neutral (no help, no harm). Persona memory orthogonal to code gen."
+  },
+  "published_baseline": {
+    "model": "Qwen2.5-Coder-3B",
+    "humaneval": "~45-84 (eval-dependent)",
+    "our_model": "Qwen2.5-3B-Instruct (general, weaker coder)"
+  }
+}
