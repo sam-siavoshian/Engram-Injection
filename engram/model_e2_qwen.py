@@ -22,10 +22,11 @@ from .model_e2 import EngramBank
 
 
 class EngramE2:
-    def __init__(self, cfg: EngramConfig, facts, device: str = "cuda"):
+    def __init__(self, cfg: EngramConfig, facts, device: str = "cuda", content_mode: bool = False):
         from transformers import AutoModelForCausalLM, AutoTokenizer
         self.cfg = cfg
         self.device = device
+        self.content_mode = content_mode
         self.tok = AutoTokenizer.from_pretrained(cfg.base_model, trust_remote_code=True)
         self.base = AutoModelForCausalLM.from_pretrained(
             cfg.base_model, dtype=torch.bfloat16, trust_remote_code=True)
@@ -46,6 +47,17 @@ class EngramE2:
             key = torch.tensor(encode(f.t_i), dtype=torch.float32, device=device)
             self.bank.write_key(i, key, t_write=f.t_i)
         self._fact_key = {f.id: i for i, f in enumerate(facts)}
+
+        # content routing (for recall/forgetting): key each unit by the mean input
+        # embedding of its question, and route each query to the nearest key. Gives
+        # clean per-fact addressing so deletion is local.
+        if content_mode:
+            self.bank.content_route = True
+            emb = self.base.get_input_embeddings()
+            with torch.no_grad():
+                for i, f in enumerate(facts):
+                    qids = self.tok(f.question, return_tensors="pt").input_ids.to(device)
+                    self.bank.content_keys[i] = emb(qids)[0].mean(0).float()
 
         self._chi_now = None
         self._tau_now = 0.0
@@ -82,6 +94,20 @@ class EngramE2:
     def trainable_count(self) -> int:
         return sum(p.numel() for p in self.bank.parameters() if p.requires_grad)
 
+    @torch.no_grad()
+    def set_route(self, question: str):
+        """Content routing: pick the unit whose key best matches this question.
+        Called with the QUESTION (not question+answer) so training and recall route
+        the same unit."""
+        if not self.bank.content_route:
+            return
+        emb = self.base.get_input_embeddings()
+        qids = self.tok(question, return_tensors="pt").input_ids.to(self.device)
+        qref = emb(qids)[0].mean(0).float()
+        sim = torch.nn.functional.cosine_similarity(self.bank.content_keys, qref[None, :], dim=1)
+        sim = sim.masked_fill(~self.bank.alive, -1e9)
+        self.bank._forced_unit = int(sim.argmax())
+
     def _run(self, ids, tau):
         self._chi_now = torch.tensor(encode(tau), dtype=torch.float32, device=self.device)
         self._tau_now = float(tau)
@@ -92,6 +118,7 @@ class EngramE2:
         return out.logits
 
     def loss(self, prompt: str, answer: str, tau: float) -> torch.Tensor:
+        self.set_route(prompt)
         ids = self.tok(prompt + answer, return_tensors="pt").input_ids.to(self.device)
         plen = self.tok(prompt, return_tensors="pt").input_ids.shape[1]
         logits = self._run(ids, tau)
@@ -101,6 +128,7 @@ class EngramE2:
 
     @torch.no_grad()
     def generate(self, prompt: str, tau: float, max_new: int = 24) -> str:
+        self.set_route(prompt)                    # route once by the question, fixed during decode
         ids = self.tok(prompt, return_tensors="pt").input_ids.to(self.device)
         newline = self.tok("\n", add_special_tokens=False).input_ids
         cur = ids

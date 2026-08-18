@@ -34,9 +34,12 @@ class EngramBank(nn.Module):
         self.capacity = capacity
         self.decay_lambda = decay_lambda
         # unit stores (pre-allocated; `alive` masks which slots are real)
-        self.register_buffer("keys", torch.zeros(capacity, d_chi))     # frozen chi(t_i)
+        self.register_buffer("keys", torch.zeros(capacity, d_chi))     # frozen chi(t_i) (time key)
+        self.register_buffer("content_keys", torch.zeros(capacity, d_model))  # frozen content key
         self.register_buffer("t_write", torch.zeros(capacity))         # for decay
         self.register_buffer("alive", torch.zeros(capacity, dtype=torch.bool))
+        self.content_route = False     # when True, route by content-key similarity (for recall/forgetting)
+        self._forced_unit = None       # set by EngramE2 per query: the content-selected unit index
         # LoRA-style init: U small-random, V zero. At init the contribution is
         # exactly zero (V=0, identity), but gradient flows to V (coef = g*(h.u) != 0
         # since U != 0), then to U. Both-zero would give a dead zero gradient.
@@ -71,7 +74,22 @@ class EngramBank(nn.Module):
 
     def gate_values(self, h_mean: torch.Tensor, chi_now: torch.Tensor,
                     top_k: int | None = None) -> torch.Tensor:
-        """Per-unit gate g_i in [0,1], zero for dead units. (capacity,)"""
+        """Per-unit gate g_i in [0,1], zero for dead units. (capacity,)
+
+        content_route=True routes by cosine similarity between the query's h_mean and
+        each unit's frozen content key, selecting the single best unit (hard top-1).
+        This gives clean per-fact addressing, so deleting other units cannot affect a
+        retained fact (its own unit is still its top match). Used for recall/forgetting.
+        The learned time gate is used for the temporal story instead.
+        """
+        if self.content_route:
+            # Route decided once per query by EngramE2 (content match); same unit at
+            # every layer. One-hot, masked by alive so a deleted unit never fires.
+            g = torch.zeros(self.capacity, device=self.U.device)
+            u = self._forced_unit
+            if u is not None and bool(self.alive[u]):
+                g[u] = 1.0
+            return g
         n = self.capacity
         interact = self.metric[None, :] * (chi_now[None, :] * self.keys)   # (n, d_chi)
         feats = torch.cat([h_mean.expand(n, -1), chi_now.expand(n, -1), self.keys, interact], dim=1)

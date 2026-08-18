@@ -40,8 +40,11 @@ if __name__ == "__main__":
     torch.backends.cudnn.deterministic = True; torch.backends.cudnn.benchmark = False
 
     facts = build_novel_facts(a.n, a.seed)
+    # top_k=1: each fact recalls from its own single best unit, so deleting other
+    # units cannot touch it. This is what makes on-Qwen forgetting local (top_k>1
+    # entangles facts across a shared pool and deletion shreds it).
     cfg = EngramConfig(seed=a.seed, batch_size=16, lr=3e-4)
-    m = EngramE2(cfg, facts, "cuda")
+    m = EngramE2(cfg, facts, "cuda", content_mode=True)   # content-addressed routing
 
     base_recall = recall_rate(m, facts)          # bank at init (V=0) ~ base model
     print(f"base recall (bank inert): {base_recall:.3f}  (novel facts; expect ~0)", flush=True)
