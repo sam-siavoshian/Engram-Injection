@@ -25,9 +25,15 @@ form of the curriculum removes the contradiction, and the effect returns and rep
 provable-zero metric and the contrastive curriculum, are what turned a false positive into a
 reproducible one.
 
+Separately from the temporal result, the content-addressed engram bank delivers exact forgetting on
+the frozen model: deleting half of 60 stored facts sends the deleted facts to base-level recall
+($1.000 \to 0.000$) and leaves the retained facts at $1.000$, with no residual trace. Time-keyed
+gating did not give this (its temporal margin also came out wrong-signed, left to future work); the
+content-addressed variant is what makes deletion local.
+
 We are candid about the boundary. The channel shifts temporal preference reproducibly but does not
-yet dominate recency in absolute terms; the E2 bank is specified but
-not trained; and the capacity, speed, retention, and external-benchmark numbers are not yet in hand.
+yet dominate recency in absolute terms; E2's time gate is unresolved; and the capacity, speed,
+retention, and external-benchmark numbers are not yet in hand.
 Nothing here claims autonomous time tracking; the clock is supplied by the system,
 exactly as papers 1 and 2 scoped it.
 

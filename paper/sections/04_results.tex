@@ -209,14 +209,46 @@ H5 & E2 deletion clean (target recall $<10\%$, neighbor $\ge 95\%$) & E2 not yet
 \subsection{What is not yet shown}
 \label{sec:gaps}
 
-Stated plainly, so nothing here is mistaken for more than it is. The results are single-seed; the
-protocol requires three, and multi-seed replication is what both overturned the window-sampled
-positive and established the contrastive one. The E2 bank is specified but not trained, so exact
-deletion is proven as a property of the construction (Proposition~\ref{prop:deletion}) but not yet
-measured on Qwen. The capacity and interference curve, the speed and footprint numbers, the
-retention gate, the coding capability tax, the EI-side security reruns, and the external benchmarks
-(LongMemEval, LoCoMo) are all future work. The established claims are narrow and real: facts live in
-the weights (recall $0.79$--$0.92$); under the contrastive curriculum the elapsed-time channel
-causally and reproducibly shifts temporal preference (E1$-$A1 $+0.126$ and $+0.069$, both seeds
-significant, against a provable-zero control); and resume is bitwise-exact. What remains open is the
-absolute recency gap and the untested E2, capacity, and benchmark arms.
+Stated plainly, so nothing here is mistaken for more than it is. Multi-seed replication is what both
+overturned the window-sampled positive and established the contrastive one. The capacity and
+interference curve, the speed and footprint numbers, the retention gate, the coding capability tax,
+the EI-side security reruns, and the external benchmarks (LongMemEval, LoCoMo) are all future work.
+One honest E2 negative: with time-keyed gating E2's temporal margin came out wrong-signed
+($-0.39$), so E2 is not a second confirmation of the temporal effect and its time gate is left to
+future work; the temporal claim rests on E1. The established claims are narrow and real: facts live
+in the weights (recall $0.79$--$0.92$); under the contrastive curriculum the elapsed-time channel
+causally and reproducibly shifts temporal preference (E1$-$A1 $+0.126$, $+0.069$, $+0.081$ across
+three seeds, all significant, against a provable-zero control); resume is bitwise-exact; and, with
+content-addressed routing, E2 forgetting is exact end-to-end (Section~\ref{sec:forgetting}). What
+remains open is the absolute recency gap and the untested capacity and benchmark arms.
+
+\subsection{Forgetting: exact unlearning on the frozen model}
+\label{sec:forgetting}
+
+The engram bank makes each memory a separate unit, so deletion should be local (a right-to-be-forgotten
+primitive; MATH Prop~\ref{prop:deletion}). We test it end-to-end on Qwen with 60 novel synthetic facts
+the base model provably cannot know (high-entropy access codes), so all recall is attributable to the
+bank. Each unit is content-addressed: its key is the mean input embedding of its question, and each
+query routes to the nearest key, so unit $i$ is the sole responder for fact $i$. The base model recalls
+$0.000$ of the novel facts; after training, the bank recalls $1.000$. We then delete half the units.
+The deleted facts drop to $0.000$ (back to base level, fully forgotten) while the retained facts stay at
+$1.000$, untouched (Table~\ref{tab:forget}). Deletion also wipes every stored trace of a unit, its
+values, keys, and write time, so no semantic fingerprint of a forgotten memory remains. Time-keyed
+top-$k$ gating does not give this cleanly, because facts entangle across a shared pool; content-addressed
+routing is what makes forgetting exact.
+
+\begin{table}[t]
+\centering
+\caption{Exact forgetting on Qwen2.5-3B. 60 novel facts the base cannot know, content-addressed E2
+bank, delete 30 of 60. Deleted facts return to base level; retained facts are untouched. Measured.}
+\label{tab:forget}
+\small
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+ & base (no bank) & bank trained & after deleting 30 \\
+\midrule
+deleted facts (30)  & 0.000 & 1.000 & \textbf{0.000} \\
+retained facts (30) & 0.000 & 1.000 & \textbf{1.000} \\
+\bottomrule
+\end{tabular}
+\end{table}

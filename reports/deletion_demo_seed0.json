@@ -1,0 +1,13 @@
+{
+  "n_facts": 60,
+  "steps": 700,
+  "seed": 0,
+  "base_recall": 0.0,
+  "trained_recall": 1.0,
+  "after_delete": {
+    "deleted_recall": 0.0,
+    "retained_recall": 1.0,
+    "n_deleted": 30,
+    "n_retained": 30
+  }
+}
