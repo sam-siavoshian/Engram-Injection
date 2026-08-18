@@ -78,7 +78,8 @@ class EngramE1:
         return total
 
     @torch.no_grad()
-    def generate(self, prompt: str, tau: float, max_new: int = 24) -> str:
+    def generate(self, prompt: str, tau: float, max_new: int = 24,
+                 stop_at_newline: bool = True) -> str:
         ids = self.tok(prompt, return_tensors="pt").input_ids.to(self.device)
         # greedy decode with chi held at tau across the whole continuation
         cur = ids
@@ -87,7 +88,9 @@ class EngramE1:
             logits = self._logits(cur, tau, self.cfg.chi_channel)
             nxt = logits[0, -1].argmax().view(1, 1)
             tid = nxt.item()
-            if tid == self.tok.eos_token_id or (newline and tid in newline):
+            # newline-stop keeps short fact answers clean; multi-line output (code)
+            # must pass stop_at_newline=False.
+            if tid == self.tok.eos_token_id or (stop_at_newline and newline and tid in newline):
                 break
             cur = torch.cat([cur, nxt], dim=1)
         return self.tok.decode(cur[0, ids.shape[1]:], skip_special_tokens=True).strip()

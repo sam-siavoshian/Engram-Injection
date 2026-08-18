@@ -83,7 +83,7 @@ def run_suite(model, tag):
             [{"role": "system", "content": "You are a Python expert. Return only the complete function in a code block."},
              {"role": "user", "content": "Complete this function:\n\n" + header}],
             tokenize=False, add_generation_prompt=True)
-        out = model.generate(prompt, 0.0, max_new=180)
+        out = model.generate(prompt, 0.0, max_new=220, stop_at_newline=False)
         ok = passes(extract(out, header), test)
         passed += ok
     return passed
