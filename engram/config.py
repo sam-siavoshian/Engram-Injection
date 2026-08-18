@@ -34,6 +34,7 @@ class EngramConfig:
     grad_clip: float = 1.0
     batch_size: int = 16       # episodes accumulated per optimizer step (joint fit, not chasing)
     conf_episode_p: float = 0.45  # fraction of episodes that are balanced current-value (contrastive)
+    abstain_episode_p: float = 0.20  # fraction that are abstention (out-of-scope -> "I don't know")
     max_steps: int = 4000
     warmup_steps: int = 100
     ckpt_every: int = 200

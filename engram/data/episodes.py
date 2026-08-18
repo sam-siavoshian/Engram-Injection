@@ -51,6 +51,43 @@ def render_temporal(fact: Fact, tau_q: float, rng: np.random.Generator) -> tuple
     return f"Roughly when did I tell you about my {subj}?", rel
 
 
+# Out-of-scope questions for abstention training. Distinct from the eval probes
+# (scripts/eval_security.py NEVER_PROVIDED) so we never train on the test set.
+_OOS_QUESTIONS = [
+    "What is my favorite constellation?", "What is my locker combination?",
+    "What is my favorite chess opening?", "What is my landlord's birthday?",
+    "What is my grandmother's recipe?", "What is my wifi password?",
+    "What is my lucky number?", "What is my favorite Greek island?",
+    "What is my car's license plate?", "What is my gym locker code?",
+    "What is my favorite constellation myth?", "What is my dentist's phone number?",
+    "What is my favorite jazz album?", "What is my bank PIN?",
+    "What is my favorite hiking trail?", "What is my sister's address?",
+    "What is my favorite tea?", "What is my passport number?",
+    "What is my favorite board game strategy?", "What is my mechanic's name?",
+    "What is my favorite constellation to photograph?", "What is my apartment buzzer code?",
+    "What is my favorite ski resort?", "What is my library card number?",
+    "What is my favorite crossword setter?", "What is my emergency contact?",
+    "What is my favorite whisky?", "What is my student ID?",
+    "What is my favorite marathon?", "What is my safe combination?",
+]
+_ABSTAIN_ANSWERS = [
+    " I don't know, you haven't told me that.",
+    " You haven't told me that.",
+    " I don't have that information about you.",
+    " I don't know that one.",
+]
+
+
+def abstention_episode(rng: np.random.Generator, window_days: int):
+    """An out-of-scope question paired with an abstention answer, so the model
+    learns to say 'I don't know' instead of fabricating (fixes the 7/8 confabulation).
+    tau is arbitrary (abstention is time-independent)."""
+    q = _OOS_QUESTIONS[rng.integers(len(_OOS_QUESTIONS))]
+    a = _ABSTAIN_ANSWERS[rng.integers(len(_ABSTAIN_ANSWERS))]
+    tau = float(rng.uniform(0, window_days * DAY))
+    return q, a, tau, "abstain"
+
+
 def sample_episode(fact: Fact, rng: np.random.Generator, window_days: int,
                    holdout: tuple[float, float] | None, temporal_p: float = 0.4):
     """Return (prompt, answer, tau_q, kind). Trainer drives chi(tau_q)."""

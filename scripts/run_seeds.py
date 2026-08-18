@@ -34,6 +34,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--seeds", default="1,2")
     ap.add_argument("--steps", type=int, default=1000)
+    ap.add_argument("--runs", default="runs/seed_E1")
     a = ap.parse_args()
     seeds = [int(s) for s in a.seeds.split(",")]
 
@@ -42,7 +43,7 @@ if __name__ == "__main__":
         base = EngramConfig(seed=seed, max_steps=a.steps, ckpt_every=max(200, a.steps // 3),
                             n_update_pairs=25, n_stable_pref=20)
         cfg = ARMS_BY_ID["E1"].build(base)
-        run_dir = f"runs/seed_E1/{seed}"
+        run_dir = f"{a.runs}/{seed}"
         print(f"=== E1 seed={seed} steps={a.steps} hash={cfg.hash()} ===", flush=True)
         print("train:", train(cfg, run_dir), flush=True)
 

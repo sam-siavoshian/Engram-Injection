@@ -12,7 +12,7 @@ import torch
 
 from ..config import EngramConfig
 from ..data.facts import build_persona_facts, DAY
-from ..data.episodes import sample_episode, current_value_episode
+from ..data.episodes import sample_episode, current_value_episode, abstention_episode
 from ..model_e1 import EngramE1
 from . import checkpoint
 from .metrics import MetricLog, alpha_norms
@@ -109,9 +109,14 @@ def train(cfg: EngramConfig, run_dir: str, device: str = "cuda") -> dict:
             batch_loss = 0.0
             last_kind = "recall"
             for _ in range(cfg.batch_size):
-                # supersession-aware current-value episodes teach the clock to
-                # disambiguate updated values; the rest are recall/temporal.
-                if updated_attrs and rng.random() < cfg.conf_episode_p:
+                r = rng.random()
+                # abstention episodes teach "I don't know" on out-of-scope questions
+                # (fixes confabulation); current-value episodes teach the clock; rest
+                # are recall/temporal.
+                if r < cfg.abstain_episode_p:
+                    prompt, answer, tau_q, last_kind = abstention_episode(rng, cfg.window_days)
+                    fact_t = tau_q
+                elif updated_attrs and r < cfg.abstain_episode_p + cfg.conf_episode_p:
                     prompt, answer, tau_q, last_kind = current_value_episode(
                         facts, updated_attrs, rng, cfg.window_days, cfg.offset_holdout)
                     fact_t = tau_q  # tau_q already the query time for these
