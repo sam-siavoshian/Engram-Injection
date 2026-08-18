@@ -196,6 +196,43 @@ improves ($0.93 \to 0.96$). The model learns the boundary of what it stored: ans
 abstain otherwise. A memory that confabulates around its own edges is worse than no memory; measuring the
 regression against the vanilla baseline, then closing it, is what makes the injected model safe to trust.
 
+\subsection{Positioning: a weight-space alternative to the KV cache}
+\label{sec:positioning}
+
+The three ways to give a model access to a body of facts are long-context prompting (the facts sit in
+the KV cache, which grows with length and occupies VRAM every turn), retrieval (an embedder plus a
+vector store fetches a few dated chunks per query), and weight memory (this work). Table~\ref{tab:pos}
+places them on the axes that matter, from the measurements above. EI matches retrieval on recall and
+beats both alternatives on prompt cost, VRAM, and infrastructure, while offering provable forgetting.
+The one axis it does not win is reasoning over the retrieved text: long-context and retrieval keep the
+literal dated facts in the prompt and reason over them (temporal disambiguation of $1.0$), whereas EI
+compresses them into weights and its clock only nudges preference ($\sim0.35$ current-value output).
+That is the honest boundary of the KV-cache-alternative claim: for recall-dominant memory EI is
+as good and much cheaper; for tasks that must re-read and reason over the literal facts, keeping the
+text (RAG or long context) still wins.
+
+\begin{table}[t]
+\centering
+\caption{EI as an alternative to long-context and retrieval, from the measurements in this section
+(Qwen2.5-3B, 140 facts). EI matches recall and wins cost, VRAM, and infra; retrieval and long context
+win reasoning-over-context because they keep the literal text to reason over.}
+\label{tab:pos}
+\small
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+ & Long context & Retrieval (RAG) & EI (weights) \\
+\midrule
+Recall of stored facts       & high & $\sim$retrieval-limited & 0.96 \\
+Temporal (current value)     & high & 1.00 & $\sim$0.35 \\
+Prompt tokens / query        & 2442 & $\sim$100 & \textbf{6} \\
+VRAM at 32k-token history    & 16.3 GB & base+store & \textbf{5.9 GB flat} \\
+Extra infrastructure         & none & embedder + vector store & \textbf{none (36.5 MB adapter)} \\
+Forgetting                   & edit prompt & delete from index & \textbf{provable, no residue} \\
+Cost scaling                 & linear/turn & per-query retrieval & \textbf{flat, written once} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Efficiency, capacity, and injection surface}
 \label{sec:stress}
 
