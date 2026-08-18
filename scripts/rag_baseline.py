@@ -38,12 +38,19 @@ def main():
     base.eval()
     facts = build_persona_facts(a.seed, 180, 25, 20)
 
+    # Proper RAG retriever: all-MiniLM-L6-v2 (standard sentence embedder, cached).
+    from transformers import AutoModel
+    emb_name = "sentence-transformers/all-MiniLM-L6-v2"
+    etok = AutoTokenizer.from_pretrained(emb_name)
+    emodel = AutoModel.from_pretrained(emb_name).to("cuda").eval()
+
     @torch.no_grad()
     def embed(text):
-        ids = tok(text, return_tensors="pt").input_ids.to("cuda")
-        h = base(ids, output_hidden_states=True).hidden_states[-1][0]
-        v = h.mean(0).float()
-        return v / (v.norm() + 1e-6)
+        enc = etok(text, return_tensors="pt", truncation=True, max_length=128).to("cuda")
+        out = emodel(**enc).last_hidden_state[0]           # (T, d)
+        mask = enc["attention_mask"][0].unsqueeze(-1).float()
+        v = (out * mask).sum(0) / mask.sum().clamp(min=1)  # mean pooling (MiniLM standard)
+        return (v / (v.norm() + 1e-6)).float()
 
     fact_emb = torch.stack([embed(f.text) for f in facts])       # (N, d)
 
