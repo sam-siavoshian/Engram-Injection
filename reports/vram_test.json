@@ -1,0 +1,14 @@
+{
+  "kv_bytes_per_token": 36864,
+  "base_load_gb": 5.832,
+  "vanilla_context_vram_gb": {
+    "512": 5.921,
+    "2048": 6.415,
+    "8192": 8.388,
+    "32768": 16.281
+  },
+  "ei_vram_gb": 5.864,
+  "ei_adapter_mb": 36.5,
+  "ei_prompt_tokens": 6,
+  "projected_kv_at_100k_tokens_gb": 3.43
+}

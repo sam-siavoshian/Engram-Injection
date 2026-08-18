@@ -1,0 +1,13 @@
+{
+  "seed": 0,
+  "topk": 4,
+  "rag_recall_nonconflict": 0.662,
+  "rag_current_value_acc": 1.0,
+  "rag_avg_prompt_tokens": 100.2,
+  "ei_reference": {
+    "recall": 0.96,
+    "current_value_note": "clock delta +0.092 (3 seeds)",
+    "prompt_tokens": 6,
+    "adapter_mb": 36.5
+  }
+}

@@ -206,6 +206,13 @@ $0.042$\,s, a $407\times$ reduction in prompt tokens and an $8.6\times$ faster t
 the facts held in a $36.5$\,MB adapter written once. Prompt cost is paid every turn and grows with fact
 count; adapter cost is paid once.
 
+\textbf{VRAM vs long context.} Holding a history in the prompt costs a KV cache that grows with
+context length and sits in VRAM every turn ($36$\,KiB/token for this model). Measured peak VRAM of the
+frozen base rises from $5.9$\,GB at $512$ tokens to $8.4$\,GB at $8$k and $16.3$\,GB at $32$k, while EI's
+footprint is flat at $5.9$\,GB regardless of how many facts are stored (they live in the $36.5$\,MB
+adapter, the prompt stays $\sim$6 tokens). At a $32$k context EI uses $2.8\times$ less VRAM, and the gap
+widens with length; this is the infra argument for weight memory over long-context prompting.
+
 \textbf{Capacity.} A content-addressed bank recalls $1.000$ of the stored facts at $N=60$ and at $N=150$
 (about $220$\,KiB per fact), with no degradation; the $N=300$ point is in progress. Within this range the
 bank is not the bottleneck.
