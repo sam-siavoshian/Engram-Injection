@@ -1,0 +1,15 @@
+{
+  "arch": "E2",
+  "seed": 0,
+  "steps": 1200,
+  "trainable": 7882877,
+  "final_loss": 0.0498,
+  "recall_nonconflict": 0.775,
+  "clock_mean_delta": -0.3947,
+  "deletion": {
+    "before": true,
+    "after": true,
+    "neighbor_ok": false
+  },
+  "note": "clock effect WRONG DIRECTION (negative); deletion eval confounded by base model + single-fact noise (CPU exact-deletion proof stands)"
+}
