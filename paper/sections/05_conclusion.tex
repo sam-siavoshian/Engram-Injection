@@ -64,6 +64,16 @@ is the published bar we measure against.
 \item \textbf{External benchmarks.} LongMemEval as the primary standard test, with each session written
 as an engram keyed by its session timestamp, and LoCoMo as a comparability anchor.
 
+\item \textbf{Coding, scoped by a preliminary probe.} On CrossCodeEval (cross-file next-line completion,
+\texttt{Qwen2.5-Coder-7B}), the difference between full cross-file context in the prompt and none is only
+about $3.5$ to $5$ exact-match points under the faithful repo-level fill-in-the-middle format. On a static
+single-completion benchmark the retrievable cross-file context is worth little, so the most an engram that
+compresses it can do is match the score at roughly six prompt tokens instead of sixteen hundred, at flat
+memory. This bounds the coding contribution honestly: on static completion EI-for-coding is context relief,
+not an accuracy lift. The accuracy case, if there is one, lives in long-horizon agentic sessions where the
+window actually fills and context rot bites turn over turn, which single-shot completion does not exercise;
+that is the setting to test next.
+
 \item \textbf{Retention and the capability tax.} MMLU, IFEval, and code generation before and after
 injection, gated at one point of drift, plus the control that an active clock channel must not perturb
 non-temporal generation.
