@@ -1,0 +1,35 @@
+{
+  "curriculum": "contrastive",
+  "steps": 1200,
+  "A1_delta": 0.0,
+  "seeds": [
+    {
+      "seed": 0,
+      "mean_delta": 0.126,
+      "ci95": [
+        0.0532,
+        0.2077
+      ],
+      "p_gt0": 1.0
+    },
+    {
+      "seed": 1,
+      "mean_delta": 0.0691,
+      "ci95": [
+        0.0056,
+        0.1302
+      ],
+      "p_gt0": 0.9848
+    },
+    {
+      "seed": 2,
+      "mean_delta": 0.0812,
+      "ci95": [
+        0.0162,
+        0.1591
+      ],
+      "p_gt0": 0.9928
+    }
+  ],
+  "mean_delta_across_seeds": 0.0921
+}

@@ -95,8 +95,8 @@ trained only through balanced current-value episodes, sampled $50/50$ between be
 (target old) and after (target new), and never through plain recall; the only signal separating the
 two answers is $\chi(\tau_q)$. Under it the effect returns and replicates (Table~\ref{tab:w2},
 bottom): E1$-$A1 delta $+0.126$ at seed~0 ($p=1.00$) and $+0.069$ at seed~1 ($p=0.985$), both 95\%
-CIs clear of zero, mean $+0.098$, against A1 at exactly zero by construction. A third seed is
-running. The primacy bias is not eliminated (preference for the newer value after an update is still
+CIs clear of zero, mean $+0.092$, against A1 at exactly zero by construction, across all three seeds.
+The primacy bias is not eliminated (preference for the newer value after an update is still
 $0.32$), so the channel shifts preference reproducibly without yet dominating recency; closing that
 absolute gap is a training-length and pair-count question for W3.
 
@@ -105,7 +105,7 @@ absolute gap is a training-length and pair-count question for W3.
 \caption{W2, PersonaFacts with 25 update pairs. Naive curriculum: null. Window-sampled
 supersession-aware curriculum: a single-seed positive that fails replication. Contrastive
 supersession-aware curriculum: replicates across seeds. A1 delta is exactly zero by construction in
-every row. Measured; a third contrastive seed is in progress.}
+every row. Measured across three seeds.}
 \label{tab:w2}
 \small
 \begin{tabular}{@{}l l c c l@{}}
@@ -123,6 +123,7 @@ window-sampled
 contrastive
  & E1 seed 0 & 0.78 & $+0.126$ & $+0.126$\quad $[0.053, 0.208]$\quad $p=1.00$ \\
  & E1 seed 1 & 0.78 & $+0.069$ & $+0.069$\quad $[0.006, 0.130]$\quad $p=0.985$ \\
+ & E1 seed 2 & 0.79 & $+0.081$ & $+0.081$\quad $[0.016, 0.159]$\quad $p=0.993$ \\
  & A1 (any) & 0.79 & $+0.000$ & exactly $0$ by construction \\
 \bottomrule
 \end{tabular}
@@ -148,9 +149,9 @@ exploit.
 \includegraphics[width=0.56\linewidth]{figures/w2_delta.png}
 \caption{Clock-shift margin delta by curriculum and seed. Under the window-sampled curriculum the
 seed-0 positive ($+0.062$) does not replicate (seeds~1, 2 null). Under the contrastive curriculum
-the effect replicates: seed~0 $+0.126$, seed~1 $+0.069$, both 95\% bootstrap CIs (error bars) clear
-of zero. A1 sits at exactly $0$ by construction in every seed. Measured numbers in
-Table~\ref{tab:w2}.}
+the effect replicates across all three seeds ($+0.126$, $+0.069$, $+0.081$; all 95\% bootstrap CIs,
+error bars, clear of zero; mean $+0.092$). A1 sits at exactly $0$ by construction in every seed.
+Measured numbers in Table~\ref{tab:w2}.}
 \label{fig:w2delta}
 \end{figure}
 
@@ -218,4 +219,4 @@ retention gate, the coding capability tax, the EI-side security reruns, and the 
 the weights (recall $0.79$--$0.92$); under the contrastive curriculum the elapsed-time channel
 causally and reproducibly shifts temporal preference (E1$-$A1 $+0.126$ and $+0.069$, both seeds
 significant, against a provable-zero control); and resume is bitwise-exact. What remains open is the
-absolute recency gap, the third seed now running, and the untested E2, capacity, and benchmark arms.
+absolute recency gap and the untested E2, capacity, and benchmark arms.

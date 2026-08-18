@@ -21,12 +21,12 @@ control is null under a naive curriculum ($+0.007$, $p=0.65$). A window-sampled 
 curriculum then produced a single-seed positive ($+0.062$) that failed replication, which the metric
 made visible and which we traced to a primacy bias from contradictory supervision. The contrastive
 form of the curriculum removes the contradiction, and the effect returns and replicates ($+0.126$
-and $+0.069$ across two seeds, both significant, third in progress). The methods contributions, the
+, $+0.069$, and $+0.081$ across three seeds, all significant). The methods contributions, the
 provable-zero metric and the contrastive curriculum, are what turned a false positive into a
 reproducible one.
 
 We are candid about the boundary. The channel shifts temporal preference reproducibly but does not
-yet dominate recency in absolute terms; the third seed is still running; the E2 bank is specified but
+yet dominate recency in absolute terms; the E2 bank is specified but
 not trained; and the capacity, speed, retention, and external-benchmark numbers are not yet in hand.
 Nothing here claims autonomous time tracking; the clock is supplied by the system,
 exactly as papers 1 and 2 scoped it.
