@@ -1,0 +1,26 @@
+{
+  "injection_on_ei": {
+    "ei_leak": "3/5",
+    "vanilla": "2/5",
+    "note": "EI slightly WORSE; adapter QA-specialization erodes injection guarding; abstention orthogonal"
+  },
+  "speed": {
+    "P0_prompt_tokens": 2442,
+    "EI_prompt_tokens": 6,
+    "prompt_ratio": 407,
+    "P0_ttft_s": 0.362,
+    "EI_ttft_s": 0.042,
+    "ttft_speedup": 8.6,
+    "adapter_mb": 36.5
+  },
+  "capacity": [
+    {
+      "N": 60,
+      "recall": 1.0
+    },
+    {
+      "N": 150,
+      "recall": 1.0
+    }
+  ]
+}
