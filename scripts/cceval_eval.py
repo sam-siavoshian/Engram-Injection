@@ -28,16 +28,27 @@ def edit_sim(a, b):
 
 
 def build_prompt(tok, rec, arm):
-    # Qwen2.5-Coder repo-FIM format (special tokens); naive concat scores ~2 EM,
-    # FIM scores ~27 EM on Instruct. arm "none" drops the cross-file context.
+    # Faithful Qwen2.5-Coder repo-level FIM format: <|repo_name|> + <|file_sep|>
+    # separators for cross-file context, then the target file with FIM. arm "none"
+    # drops the cross-file block.
     prefix = rec["prompt"]
     suffix = rec.get("right_context", "")[:2000]
+    meta = rec.get("metadata", {})
+    if isinstance(meta, str):
+        try:
+            import ast as _ast
+            meta = _ast.literal_eval(meta)
+        except Exception:
+            meta = {}
+    repo = meta.get("repository", "repo")
+    fpath = meta.get("file", "main.py")
+    head = f"<|repo_name|>{repo}"
     if arm != "none":
         xtext = rec["crossfile_context"]
         xtext = xtext["text"] if isinstance(xtext, dict) else xtext
         xids = tok(xtext, add_special_tokens=False).input_ids[:CROSSFILE_CAP]  # 2048 cap (Qwen)
-        prefix = tok.decode(xids) + "\n" + prefix
-    return f"<|fim_prefix|>{prefix}<|fim_suffix|>{suffix}<|fim_middle|>"
+        head += f"<|file_sep|>{tok.decode(xids)}"
+    return f"{head}<|file_sep|>{fpath}\n<|fim_prefix|>{prefix}<|fim_suffix|>{suffix}<|fim_middle|>"
 
 
 if __name__ == "__main__":
