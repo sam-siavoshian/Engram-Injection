@@ -60,6 +60,17 @@ def test_deleted_unit_gone_from_gate():
     assert g[7].item() == 0.0, "dead unit must have zero gate"
 
 
+def test_deletion_leaves_no_residue():
+    """Right-to-be-forgotten: deletion zeros every trace, including the content key."""
+    b = _bank()
+    b.content_keys[5] = torch.randn(D)      # simulate a content-addressed unit
+    b.t_write[5] = 12345.0
+    b.delete(5)
+    assert b.U[5].abs().sum() == 0 and b.V[5].abs().sum() == 0
+    assert b.keys[5].abs().sum() == 0 and b.content_keys[5].abs().sum() == 0
+    assert b.t_write[5].item() == 0.0 and b.alive[5].item() is False
+
+
 def test_topk_limits_active_units():
     b = _bank()
     chi = torch.tensor(encode(5000.0), dtype=torch.float32)

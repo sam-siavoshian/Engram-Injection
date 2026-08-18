@@ -64,13 +64,20 @@ class EngramBank(nn.Module):
                 self.V[i].copy_(v)
 
     def delete(self, i: int):
-        """Exact removal: zero the unit and mark dead. In dense mode the output
-        change is exactly this unit's term (MATH Prop 4)."""
+        """Exact removal: zero EVERY trace of the unit and mark dead. In dense mode
+        the output change is exactly this unit's term (MATH Prop 4).
+
+        For the right-to-be-forgotten guarantee, deletion must leave no residue: the
+        values (U, V), the time key, the content key (which encodes what the memory
+        was about), and the write time are all zeroed. Leaving the content key would
+        let an adversary recover the semantic fingerprint of a deleted memory."""
         with torch.no_grad():
             self.alive[i] = False
             self.U[i].zero_()
             self.V[i].zero_()
             self.keys[i].zero_()
+            self.content_keys[i].zero_()
+            self.t_write[i] = 0.0
 
     def gate_values(self, h_mean: torch.Tensor, chi_now: torch.Tensor,
                     top_k: int | None = None) -> torch.Tensor:
