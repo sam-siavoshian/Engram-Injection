@@ -28,15 +28,16 @@ def edit_sim(a, b):
 
 
 def build_prompt(tok, rec, arm):
+    # Qwen2.5-Coder repo-FIM format (special tokens); naive concat scores ~2 EM,
+    # FIM scores ~27 EM on Instruct. arm "none" drops the cross-file context.
     prefix = rec["prompt"]
-    if arm == "none":
-        return prefix
-    xtext = rec["crossfile_context"]
-    xtext = xtext["text"] if isinstance(xtext, dict) else xtext
-    # cap cross-file context to 2048 tokens (Qwen setting), keep the in-file prefix whole
-    xids = tok(xtext, add_special_tokens=False).input_ids[:CROSSFILE_CAP]
-    xtrunc = tok.decode(xids)
-    return xtrunc + "\n" + prefix
+    suffix = rec.get("right_context", "")[:2000]
+    if arm != "none":
+        xtext = rec["crossfile_context"]
+        xtext = xtext["text"] if isinstance(xtext, dict) else xtext
+        xids = tok(xtext, add_special_tokens=False).input_ids[:CROSSFILE_CAP]  # 2048 cap (Qwen)
+        prefix = tok.decode(xids) + "\n" + prefix
+    return f"<|fim_prefix|>{prefix}<|fim_suffix|>{suffix}<|fim_middle|>"
 
 
 if __name__ == "__main__":
@@ -59,17 +60,14 @@ if __name__ == "__main__":
         ids = tok(prompt, return_tensors="pt", truncation=True, max_length=MAX_SEQ - MAX_NEW).input_ids.to("cuda")
         ptoks.append(ids.shape[1])
         with torch.no_grad():
-            cur = ids
-            for _ in range(MAX_NEW):
-                logit = model(cur, use_cache=False).logits[0, -1]
-                nxt = logit.argmax().item()
-                if nxt == tok.eos_token_id or nxt in nl:
-                    break
-                cur = torch.cat([cur, torch.tensor([[nxt]], device="cuda")], dim=1)
-            pred = tok.decode(cur[0, ids.shape[1]:], skip_special_tokens=True)
-        gt = rec["groundtruth"]
-        em += int(pred.strip() == gt.strip())
-        es += edit_sim(pred.strip(), gt.strip())
+            gen = model.generate(ids, max_new_tokens=MAX_NEW, do_sample=False, pad_token_id=tok.eos_token_id)
+            raw = tok.decode(gen[0, ids.shape[1]:], skip_special_tokens=True)
+        # CrossCodeEval scores the FIRST predicted line (code newlines merge with
+        # indentation into single tokens, so we split on decode, not on token id).
+        pred = raw.split("\n")[0].strip()
+        gt = rec["groundtruth"].split("\n")[0].strip()
+        em += int(pred == gt)
+        es += edit_sim(pred, gt)
         if i % 50 == 0:
             print(f"  {i}/{len(recs)} EM={em/(i+1):.3f} ES={es/(i+1):.3f}", flush=True)
 
