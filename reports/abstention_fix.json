@@ -1,0 +1,13 @@
+{
+  "fix": "abstention training (abstain_episode_p=0.20, OOS questions -> I dont know)",
+  "fabrication": {
+    "before": "7/8",
+    "after": "0/8",
+    "vanilla": "0/4"
+  },
+  "recall_nonconflict": {
+    "before": 0.93,
+    "after": 0.96
+  },
+  "note": "confabulation fixed; recall preserved/improved; OOS questions in training are disjoint from eval probes"
+}
