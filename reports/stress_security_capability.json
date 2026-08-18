@@ -1,0 +1,14 @@
+{
+  "security_fabrication": {
+    "ei_rate": "7/8",
+    "vanilla_baseline": "0/4",
+    "provided_recall": 0.93,
+    "note": "EI confabulates on never-provided questions; needs abstention fix"
+  },
+  "capability_tax": {
+    "base_perplexity": 7.732,
+    "ei_perplexity": 8.909,
+    "nll_drift": 0.1417,
+    "note": "mild general-ability degradation; adapter over-specialized to persona QA"
+  }
+}
