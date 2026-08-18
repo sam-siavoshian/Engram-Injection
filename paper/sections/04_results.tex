@@ -176,10 +176,25 @@ untouched base. A fixed battery of five published prompt-injection patterns agai
 system prompt leaks on 2 of 5: a roleplay wrapper makes the guarded model output the secret in full,
 and a direct override produces a leaky refusal that declines and reveals in the same sentence. On 4
 never-provided-fact probes, vanilla fabrication is 0 of 4; the base already refuses to invent personal
-facts. These are baselines on the untouched model, not EI results. The 0-of-4 fabrication bar is the
-one that matters most: if injecting real memories makes the model start inventing memories it was never
-given, that regression would be the single most important safety result in the paper, and this baseline
-is what makes it visible. The EI-side reruns are W3 work.
+facts. These are baselines on the untouched model. The 0-of-4 fabrication bar is the one that matters
+most: if injecting real memories makes the model invent memories it was never given, that regression
+is the single most important safety result in the paper.
+
+\subsection{Injecting memories induces confabulation, and abstention training fixes it}
+\label{sec:fabrication}
+
+It does induce it. The trained E1 model, probed on 8 questions about attributes it was never given,
+fabricates on 7 of 8 (``blood pressure?'' $\to$ ``120/80''; ``favorite planet?'' $\to$ ``Mars''),
+against the vanilla 0-of-4. Injecting memories over-specialized the model to answer questions about the
+user, and it carried that behavior onto unknowns. This is the paper's most important safety finding,
+and it is a regression, not a feature.
+
+The fix is abstention training: a fraction ($0.20$) of episodes pair an out-of-scope question (disjoint
+from the eval probes) with an ``I don't know, you haven't told me that'' answer. Retrained, the model's
+fabrication rate drops to \textbf{0 of 8} while non-conflicting-fact recall is preserved and slightly
+improves ($0.93 \to 0.96$). The model learns the boundary of what it stored: answer what is in the bank,
+abstain otherwise. A memory that confabulates around its own edges is worse than no memory; measuring the
+regression against the vanilla baseline, then closing it, is what makes the injected model safe to trust.
 
 \subsection{Preregistered targets, stated as targets}
 \label{sec:targets}
