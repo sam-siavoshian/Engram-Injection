@@ -29,6 +29,8 @@ class EngramConfig:
     scramble_facts: bool = False        # C4
     shuffle_time: bool = False          # C2
     constant_time: bool = False         # C3
+    ordinal_tag: bool = False           # memory-order channel: [chi(tau) || order]
+    ordinal_dim: int = 8
     lr: float = 3e-4
     weight_decay: float = 0.0
     grad_clip: float = 1.0
@@ -68,6 +70,8 @@ class ArmConfig:
 ABLATIONS: tuple[ArmConfig, ...] = (
     # --- the channel: does time-in-weights do anything ---
     ArmConfig("E1", "headline: time-baked adapter", {}),
+    ArmConfig("E1-ord", "time + memory-order tag (clock supported by arrival order)", {"ordinal_tag": True}),
+    ArmConfig("E1-ord-shuf", "order kept, clock shuffled: does order carry it?", {"ordinal_tag": True, "shuffle_time": True}),
     ArmConfig("A1", "chi channel zeroed (THE ablation)", {"chi_channel": False}),
     ArmConfig("A2", "timestamps as text, channel off", {"chi_channel": False, "time_as_text": True}),
     ArmConfig("A-add", "additive injection vs FiLM (Corollary 1)", {"inject": "additive"}),

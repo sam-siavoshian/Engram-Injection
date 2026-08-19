@@ -29,6 +29,7 @@ class Fact:
     conflicts_with: int | None = None   # id of the fact this supersedes (update pair)
     superseded: bool = False            # True if a later fact overrides this one
     linking_group: str | None = None    # tag connecting facts for linking QA
+    version: int = 1                    # memory-order index within its attribute (1st, 2nd, ...)
 
 
 # ---- content pools (single coherent persona: "Alex Rivera") ----------------
@@ -197,11 +198,11 @@ def build_persona_facts(seed: int = 0, window_days: int = 180,
         old_id = fid
         facts.append(Fact(fid, "preference", attr, f"My {pretty} is {old}.",
                            f"What is my {pretty}?", old, t_old, (old,),
-                           superseded=True, linking_group=f"upd_{attr}"))
+                           superseded=True, linking_group=f"upd_{attr}", version=1))
         fid += 1
         facts.append(Fact(fid, "preference", attr, f"Actually my {pretty} is {new} now.",
                            f"What is my {pretty}?", new, t_new, (new,),
-                           conflicts_with=old_id, linking_group=f"upd_{attr}"))
+                           conflicts_with=old_id, linking_group=f"upd_{attr}", version=2))
         fid += 1
 
     for attr, text, q, a, grp in RELATIONS:

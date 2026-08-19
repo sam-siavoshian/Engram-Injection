@@ -85,8 +85,9 @@ def test_episode_shapes():
     facts = build_persona_facts(seed=0)
     rng = np.random.default_rng(0)
     for f in facts[:20]:
-        p, a, tq, kind = sample_episode(f, rng, 180, EngramConfig().offset_holdout)
+        p, a, tq, kind, version = sample_episode(f, rng, 180, EngramConfig().offset_holdout)
         assert p and a and tq > f.t_i and kind in {"recall", "temporal"}
+        assert version == f.version
 
 
 # ---- chrono_recall ----

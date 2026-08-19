@@ -85,7 +85,7 @@ def abstention_episode(rng: np.random.Generator, window_days: int):
     q = _OOS_QUESTIONS[rng.integers(len(_OOS_QUESTIONS))]
     a = _ABSTAIN_ANSWERS[rng.integers(len(_ABSTAIN_ANSWERS))]
     tau = float(rng.uniform(0, window_days * DAY))
-    return q, a, tau, "abstain"
+    return q, a, tau, "abstain", 0
 
 
 def sample_episode(fact: Fact, rng: np.random.Generator, window_days: int,
@@ -98,7 +98,7 @@ def sample_episode(fact: Fact, rng: np.random.Generator, window_days: int,
     else:
         p, a = render_recall(fact)
         kind = "recall"
-    return p, a, tau_q, kind
+    return p, a, tau_q, kind, fact.version
 
 
 def current_value_episode(facts: list[Fact], updated_attrs: list[str],
@@ -130,6 +130,8 @@ def current_value_episode(facts: list[Fact], updated_attrs: list[str],
         last_change = max((t for t in times if t <= tau_q), default=t_old)
         if holdout and holdout[0] <= (tau_q - last_change) <= holdout[1]:
             continue
-        return q, val, tau_q, "current"
+        ver = max(1, sum(1 for t in times if t <= tau_q))   # order index of the current value
+        return q, val, tau_q, "current", ver
     tau_q = float((lo + hi) / 2)
-    return q, current_value(facts, attr, tau_q) or facts[0].answer, tau_q, "current"
+    ver = max(1, sum(1 for t in times if t <= tau_q))
+    return q, current_value(facts, attr, tau_q) or facts[0].answer, tau_q, "current", ver

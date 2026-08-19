@@ -65,11 +65,11 @@ def train(cfg: EngramConfig, run_dir: str, device: str = "cuda") -> dict:
             bl = 0.0
             for _ in range(cfg.batch_size):
                 if updated_attrs and rng.random() < cfg.conf_episode_p:
-                    p, a, tau, _ = current_value_episode(facts, updated_attrs, rng,
-                                                         cfg.window_days, cfg.offset_holdout)
+                    p, a, tau, _, _ = current_value_episode(facts, updated_attrs, rng,
+                                                            cfg.window_days, cfg.offset_holdout)
                 else:
                     f = plain_pool[rng.integers(len(plain_pool))]
-                    p, a, tau, _ = sample_episode(f, rng, cfg.window_days, cfg.offset_holdout)
+                    p, a, tau, _, _ = sample_episode(f, rng, cfg.window_days, cfg.offset_holdout)
                 loss = model.loss(p, a, tau) / cfg.batch_size
                 loss.backward()
                 bl += loss.item() * cfg.batch_size

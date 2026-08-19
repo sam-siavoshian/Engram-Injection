@@ -114,20 +114,20 @@ def train(cfg: EngramConfig, run_dir: str, device: str = "cuda") -> dict:
                 # (fixes confabulation); current-value episodes teach the clock; rest
                 # are recall/temporal.
                 if r < cfg.abstain_episode_p:
-                    prompt, answer, tau_q, last_kind = abstention_episode(rng, cfg.window_days)
+                    prompt, answer, tau_q, last_kind, version = abstention_episode(rng, cfg.window_days)
                     fact_t = tau_q
                 elif updated_attrs and r < cfg.abstain_episode_p + cfg.conf_episode_p:
-                    prompt, answer, tau_q, last_kind = current_value_episode(
+                    prompt, answer, tau_q, last_kind, version = current_value_episode(
                         facts, updated_attrs, rng, cfg.window_days, cfg.offset_holdout)
                     fact_t = tau_q  # tau_q already the query time for these
                 else:
                     fact = plain_pool[rng.integers(len(plain_pool))]
-                    prompt, answer, tau_q, last_kind = sample_episode(
+                    prompt, answer, tau_q, last_kind, version = sample_episode(
                         fact, rng, cfg.window_days, cfg.offset_holdout)
                     fact_t = fact.t_i
                 prompt = _maybe_time_text(prompt, fact_t, cfg)
                 tau = _tau_for_arm(tau_q, fact_t, cfg, rng)
-                loss = model.loss(prompt, answer, tau) / cfg.batch_size
+                loss = model.loss(prompt, answer, tau, version) / cfg.batch_size
                 loss.backward()
                 batch_loss += loss.item() * cfg.batch_size
             batch_loss /= cfg.batch_size

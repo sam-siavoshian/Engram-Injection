@@ -37,7 +37,7 @@ def eval_recall(m: EngramE1, cfg: EngramConfig) -> float:
     hits = 0
     for f in facts:
         tau = min(cfg.window_days * DAY, f.t_i + 3 * DAY)
-        hits += match(m.generate(f.question, tau), f.answer)
+        hits += match(m.generate(f.question, tau, version=f.version), f.answer)
     return hits / len(facts)
 
 
@@ -79,8 +79,10 @@ def eval_clock_shift_ll(m: EngramE1, cfg: EngramConfig) -> dict:
         q = new.question
         t_before = (old.t_i + new.t_i) / 2
         t_after = min(cfg.window_days * DAY, new.t_i + 3 * DAY)
-        m_before = m.answer_logprob(q, new.answer, t_before) - m.answer_logprob(q, old.answer, t_before)
-        m_after = m.answer_logprob(q, new.answer, t_after) - m.answer_logprob(q, old.answer, t_after)
+        m_before = (m.answer_logprob(q, new.answer, t_before, version=new.version)
+                    - m.answer_logprob(q, old.answer, t_before, version=old.version))
+        m_after = (m.answer_logprob(q, new.answer, t_after, version=new.version)
+                   - m.answer_logprob(q, old.answer, t_after, version=old.version))
         deltas.append(m_after - m_before)
         prefers_new_after.append(m_after > 0)
         prefers_old_before.append(m_before < 0)

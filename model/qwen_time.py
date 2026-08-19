@@ -66,6 +66,14 @@ class QwenTimeConfig:
     # ffn_dim=11008: 36 * (128 + 128 + 11008) ~ 405K params total.
     use_ia3: bool = False
 
+    # Episodic memory-order tag. When True, each memory's FiLM conditioning is
+    # [chi(tau) || order_enc(version)]: the continuous clock plus the discrete
+    # order in which the memory arrived (1st, 2nd, ...). Version 0 is the
+    # "current" query code. The order signal supports the clock on supersession
+    # updates; when False the conditioning is chi(tau) alone (v15 behavior).
+    ordinal_tag: bool = False
+    ordinal_dim: int = 8
+
 
 def qwen_time_config_dict(cfg: QwenTimeConfig) -> dict:
     """Primitive, checkpoint-safe representation of QwenTimeConfig."""
@@ -260,6 +268,33 @@ class _ChronoInjector(nn.Module):
         return out
 
 
+class _OrderEncoder(nn.Module):
+    """Encode a discrete memory-order index (version) as a small fixed vector.
+
+    Version 0 is the "current" query code; 1, 2, 3, ... are the arrival order of
+    stored memories. Sinusoidal frequencies suited to small integers, so the
+    encoding is ordinal (monotone-comparable) and needs no training. The result
+    is concatenated onto chi so the FiLM conditioning is [ time || order ].
+    """
+
+    def __init__(self, dim: int = 8):
+        super().__init__()
+        assert dim % 2 == 0, "ordinal_dim must be even"
+        half = dim // 2
+        freqs = torch.tensor([1.0 / (8.0 ** (i / half)) for i in range(half)],
+                             dtype=torch.float32)
+        self.register_buffer("freqs", freqs)
+
+    @property
+    def out_dim(self) -> int:
+        return int(self.freqs.numel()) * 2
+
+    def forward(self, v: torch.Tensor) -> torch.Tensor:
+        v = v.float().reshape(1, 1)
+        ang = v * self.freqs
+        return torch.cat([torch.sin(ang), torch.cos(ang)], dim=-1).squeeze(0)
+
+
 class QwenTime(nn.Module):
     """Frozen Qwen + per-layer chronometric injection + optional unfreeze."""
 
@@ -278,6 +313,10 @@ class QwenTime(nn.Module):
         self.d_model = self.base.config.hidden_size
 
         self.chrono = _Chronometric(cfg.timescales)
+        # Optional episodic memory-order channel, concatenated onto chi.
+        self.ordinal_tag = bool(getattr(cfg, "ordinal_tag", False))
+        self.order_enc = _OrderEncoder(int(getattr(cfg, "ordinal_dim", 8))) if self.ordinal_tag else None
+        self._d_chrono = self.chrono.out_dim + (self.order_enc.out_dim if self.ordinal_tag else 0)
         # Stack of chi vectors (one per active forward) so re-entrant calls
         # don't clobber each other. Hooks read the top of the stack.
         self._chi_stack: list = []
@@ -295,7 +334,7 @@ class QwenTime(nn.Module):
         injection_type = getattr(cfg, "injection_type", "film")
         additive_beta_init = float(getattr(cfg, "additive_beta_init", 0.0))
         self.chrono_injectors = nn.ModuleDict({
-            str(li): _ChronoInjector(self.d_model, self.chrono.out_dim,
+            str(li): _ChronoInjector(self.d_model, self._d_chrono,
                                      injection_type=injection_type,
                                      additive_beta_init=additive_beta_init)
             for li in inject_layers
@@ -394,6 +433,7 @@ class QwenTime(nn.Module):
         self,
         input_ids: torch.Tensor,
         tau_t: float = 0.0,
+        order: float = 0.0,
     ):
         if input_ids.dim() == 1:
             input_ids = input_ids.unsqueeze(0)
@@ -404,6 +444,9 @@ class QwenTime(nn.Module):
         # forwards (e.g. nested no_grad eval calls) don't clobber.
         chi = self.chrono(torch.tensor(tau_t, device=device, dtype=torch.float32))
         chi_t = chi.squeeze(0) if chi.dim() > 1 else chi
+        if self.ordinal_tag:
+            ord_vec = self.order_enc(torch.tensor(order, device=device, dtype=torch.float32))
+            chi_t = torch.cat([chi_t, ord_vec.to(chi_t.dtype)], dim=-1)
         self._chi_stack.append(chi_t)
         try:
             out = self.base(input_ids=input_ids, return_dict=True, use_cache=False)

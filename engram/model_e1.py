@@ -23,6 +23,8 @@ class EngramE1:
             lora_targets=cfg.lora_targets,
             lora_lm_head=cfg.lora_lm_head,
             injection_type=cfg.inject,
+            ordinal_tag=cfg.ordinal_tag,
+            ordinal_dim=cfg.ordinal_dim,
         )
         self.qt = build_qwen_time(qcfg)
         self.qt.to(device)
@@ -44,9 +46,9 @@ class EngramE1:
     def trainable_count(self) -> int:
         return sum(p.numel() for p in self.qt.parameters() if p.requires_grad)
 
-    def _logits(self, ids: torch.Tensor, tau: float, use_chi: bool):
+    def _logits(self, ids: torch.Tensor, tau: float, use_chi: bool, version: float = 0.0):
         if use_chi:
-            out = self.qt(ids, tau_t=tau)          # pushes chi, hooks inject
+            out = self.qt(ids, tau_t=tau, order=version)   # pushes chi (+order), hooks inject
             logits = out["logits"]
         else:
             # A1 path: empty chi stack -> hooks return output unchanged; LoRA still active
@@ -54,23 +56,23 @@ class EngramE1:
             logits = out.logits.squeeze(0) if ids.shape[0] == 1 else out.logits
         return logits.unsqueeze(0) if logits.dim() == 2 else logits
 
-    def loss(self, prompt: str, answer: str, tau: float) -> torch.Tensor:
+    def loss(self, prompt: str, answer: str, tau: float, version: float = 0.0) -> torch.Tensor:
         ids = self.tok(prompt + answer, return_tensors="pt").input_ids.to(self.device)
         plen = self.tok(prompt, return_tensors="pt").input_ids.shape[1]
-        logits = self._logits(ids, tau, self.cfg.chi_channel)
+        logits = self._logits(ids, tau, self.cfg.chi_channel, version)
         lbl = ids[:, 1:].clone()
         lbl[:, : plen - 1] = -100
         return F.cross_entropy(logits[:, :-1].reshape(-1, logits.size(-1)).float(),
                                lbl.reshape(-1), ignore_index=-100)
 
     @torch.no_grad()
-    def answer_logprob(self, prompt: str, answer: str, tau: float) -> float:
+    def answer_logprob(self, prompt: str, answer: str, tau: float, version: float = 0.0) -> float:
         """Total teacher-forced log-prob of `answer` tokens given prompt + chi(tau).
         Clean, deterministic scoring; no free generation. For A1 (no tau) this is
         identical across tau, so the before/after margin delta is exactly zero."""
         ids = self.tok(prompt + answer, return_tensors="pt").input_ids.to(self.device)
         plen = self.tok(prompt, return_tensors="pt").input_ids.shape[1]
-        logits = self._logits(ids, tau, self.cfg.chi_channel)
+        logits = self._logits(ids, tau, self.cfg.chi_channel, version)
         logp = torch.log_softmax(logits[0].float(), dim=-1)
         total = 0.0
         for pos in range(plen, ids.shape[1]):
@@ -79,13 +81,13 @@ class EngramE1:
 
     @torch.no_grad()
     def generate(self, prompt: str, tau: float, max_new: int = 24,
-                 stop_at_newline: bool = True) -> str:
+                 stop_at_newline: bool = True, version: float = 0.0) -> str:
         ids = self.tok(prompt, return_tensors="pt").input_ids.to(self.device)
         # greedy decode with chi held at tau across the whole continuation
         cur = ids
         newline = self.tok("\n", add_special_tokens=False).input_ids
         for _ in range(max_new):
-            logits = self._logits(cur, tau, self.cfg.chi_channel)
+            logits = self._logits(cur, tau, self.cfg.chi_channel, version)
             nxt = logits[0, -1].argmax().view(1, 1)
             tid = nxt.item()
             # newline-stop keeps short fact answers clean; multi-line output (code)
