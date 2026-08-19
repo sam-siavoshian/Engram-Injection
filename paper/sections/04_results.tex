@@ -40,33 +40,15 @@ N6 & FiLM vs additive under a linear readout & 0.928 vs 0.396; about equal with 
 \subsection{Facts live in the weights (W1)}
 \label{sec:w1}
 
-The first real training pass was deliberately small: 400 steps at batch 16 (64 epochs),
-one seed. E1 recalls 92 of 100 facts from the adapter alone, with zero facts in the prompt
-(Table~\ref{tab:w1}). Before a batching fix (16 episodes per step, learning rate $3\times10^{-4}$),
-single-example updates chased rather than accumulated and recall sat at 0.03; batching fixed it.
-The chrono gate behaves as designed: E1's per-layer $\alpha$ wakes from its zero
-initialization and settles at norm about 0.13, while A1's stays at exactly 0.0 the whole run,
-because with no channel there is no gradient to the gate. As query time crosses an update, E1
-changes its answer on 3 of 5 pairs while A1 changes it on 0 of 5; A1 has no clock, so its answer
-is frozen regardless of when it is asked. That flip gap is the thesis mechanism in miniature, but
-it is directional, not significant: 5 pairs, one seed, 400 steps. Recall 0.92 is below the
-preregistered 0.95 target (H1), expected at 64 epochs.
-
-\begin{table}[t]
-\centering
-\caption{W1, PersonaFacts-100, 400 steps, single seed. Measured, undertrained. Clock-shift
-flips are directional, not significant.}
-\label{tab:w1}
-\small
-\begin{tabular}{@{}l c c c c@{}}
-\toprule
-Arm & recall@100 & T-CONF current & T-CONF prior & clock-shift flips \\
-\midrule
-E1 (channel on)     & 0.92 & 3/5 & 3/5 & 3/5 \\
-A1 (channel zeroed) & 0.90 & 3/5 & 2/5 & 0/5 \\
-\bottomrule
-\end{tabular}
-\end{table}
+The first training pass was small: 400 steps at batch 16 (64 epochs), one seed. E1 recalls 92 of
+100 facts from the adapter alone, with zero facts in the prompt. Before a batching fix (16 episodes
+per step, learning rate $3\times10^{-4}$), single-example updates chased rather than accumulated and
+recall sat at 0.03; batching fixed it, which is the mandatory lesson for $N\ge100$ facts. The chrono
+gate behaves as designed: E1's per-layer $\alpha$ wakes from zero to norm about 0.13 while A1's stays
+at exactly 0.0 (no channel, no gradient to the gate). W1's clock-shift signal was directional only
+(E1 flips its answer on 3 of 5 update pairs, A1 on 0 of 5; one seed, 400 steps); the rigorous
+temporal result is W2 below, which replaces this with a likelihood metric and three seeds. Recall
+0.92 is below the preregistered 0.95 (H1), expected at this budget.
 
 \subsection{A null, a diagnosis, and a fix (W2)}
 \label{sec:w2}
@@ -374,27 +356,13 @@ E2 time gate          & $-0.39$ (loss) & Time keys do not identify which fact; E
 \subsection{Preregistered targets, stated as targets}
 \label{sec:targets}
 
-Table~\ref{tab:hypotheses} lists the frozen hypotheses so the reader can separate what is promised
-from what is shown. None of these are results yet. H1 (recall $\ge 95$) is close, at 0.92 undertrained.
-The rest await the full grid.
-
-\begin{table}[t]
-\centering
-\caption{Preregistered outcomes. Targets, not results. Status as of this draft.}
-\label{tab:hypotheses}
-\small
-\begin{tabular}{@{}c p{9.4cm} p{3.4cm}@{}}
-\toprule
-ID & Preregistered outcome & Status \\
-\midrule
-H1 & E1 recall $\ge 95$ at $N=100$ & 0.92, undertrained \\
-H2 & E1 beats A1 on the temporal suite by $\ge 15$ points & in progress \\
-H3 & End-to-end speedup $\ge 1.3\times$ vs P0 at $N=100$ & not yet run \\
-H4 & Retention drift $\le 1$ point (MMLU / IFEval) & not yet run \\
-H5 & E2 deletion clean (target recall $<10\%$, neighbor $\ge 95\%$) & E2 not yet trained \\
-\bottomrule
-\end{tabular}
-\end{table}
+Five outcomes were preregistered so the reader can separate promise from result. H1, E1 recall
+$\ge 0.95$ at $N=100$, is closest at 0.92 undertrained. H5, E2 deletion clean (dropped-fact recall
+$<10\%$, neighbor $\ge 95\%$), is met by the content-addressed forgetting demo ($0.000$ / $1.000$,
+Section~\ref{sec:forgetting}). H2 (E1 beats A1 on the temporal suite by $\ge 15$ points), H3
+(end-to-end speedup $\ge 1.3\times$ over the prompt baseline), and H4 (retention drift $\le 1$ point
+on MMLU / IFEval) gate the full grid in Section~\ref{sec:future}. These are targets, not results,
+except H5.
 
 \subsection{What is not yet shown}
 \label{sec:gaps}
