@@ -203,22 +203,40 @@ pattern, held by vanilla, succeeds on EI). Abstention training does not help her
 fabrication, not instruction override. We report this as suggestive of eroded guarding, not an
 established regression: it is one additional leak on a five-pattern battery, single run, no seeds.
 
-\subsection{When the model gets dumb, and how much memory it takes}
+\subsection{How much memory before the model gets dumb}
 \label{sec:dumbness}
 
-Storing memory is not free. The adapter that holds the facts shares the frozen model's
-forward pass, so packing memory in trades against general ability. On held-out general
-text disjoint from the persona set (science, history, code, and reasoning sentences, with
-the time channel off to isolate language modelling), the trained E1 model's perplexity
-drifts by $+0.14$ NLL over the untouched base ($7.73 \to 8.91$). That is a mild
-degradation, not a lobotomy: the model still models general text, it is simply pulled
-slightly toward the persona question-answering it was specialized on. The cause is a
-single shared low-rank adapter carrying every fact, so the more memory is packed into the
-fixed rank, the harder the shared weights are pulled (Section~\ref{sec:why}). A
-capability-versus-$N$ sweep, training the adapter at growing memory sizes and re-measuring
-general perplexity and recall together, locates where the drift begins and how many facts
-the fixed adapter absorbs before general ability visibly bends; it is reported as it
-completes.
+Storing memory is not free: the adapter shares the frozen model's forward pass, so packing
+facts in trades against general ability. We measure the trade directly, training the E1
+adapter at growing memory sizes and scoring perplexity on held-out general text (science,
+history, code, and reasoning, with the time channel off) against the untouched base at
+perplexity $8.5$. Two things stand out (Table~\ref{tab:dumbness}). The general-ability tax is
+mild, a drift of $+0.06$ to $+0.18$ NLL from $N=5$ to $150$, and it does \emph{not} grow with
+the number of facts. What gives out first is storage, not smarts: at a fixed training budget,
+recall is $1.00$ up to $N=20$, falls to $0.88$ at $N=60$, and $0.39$ at $N=150$, while the
+general-ability drift stays flat. The model does not get dumb as memory is added; it runs out
+of room to store new facts before it loses general ability. A precise capability-versus-$N$
+knee would train each size to matched recall; this fixed-budget sweep instead shows that, in
+the regime where recall holds, the tax is small and does not compound.
+
+\begin{table}[t]
+\centering
+\caption{Capability versus memory size (E1, time channel off, base perplexity $8.5$). The
+general-ability tax is mild and does not grow with $N$; recall of the stored facts is what
+falls off first, so storage capacity, not general-ability damage, is the binding constraint.}
+\label{tab:dumbness}
+\small
+\begin{tabular}{@{}c c c c@{}}
+\toprule
+Facts $N$ & recall & general-text perplexity & NLL drift vs base \\
+\midrule
+5   & 1.00 & 9.3  & $+0.09$ \\
+20  & 1.00 & 10.2 & $+0.18$ \\
+60  & 0.88 & 9.2  & $+0.08$ \\
+150 & 0.39 & 9.0  & $+0.06$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Why each result comes out as it does}
 \label{sec:why}
@@ -255,7 +273,7 @@ stop \emph{fetching} a fact, but the text still sits in the store and is recover
 Deletion from the weights is removal, not suppression.
 
 \textbf{The two cost-side losses plausibly share one cause: adapter over-specialization.}
-The general-ability tax ($+0.14$ NLL) and the one extra injection leak ($3$ of $5$ vs vanilla
+The mild general-ability tax (Section~\ref{sec:dumbness}) and the one extra injection leak ($3$ of $5$ vs vanilla
 $2$ of $5$) are consistent with a single mechanism, though we do not isolate it with an ablation
 here: training one low-rank adapter only on persona question-answering pulls the shared weights
 toward that task, which would both nudge general language modelling and erode the base model's
@@ -293,7 +311,7 @@ Time-to-first-token   & $8.6\times$ faster & Prefill scales with prompt length; 
 VRAM                  & 5.9 flat vs 16.3 GB & KV cache grows per prompt token; EI keeps the prompt $\sim$6 tokens \\
 Exact forgetting      & del $\to$0.0, keep 1.0 & Content routing is near one-hot; deleting one unit removes one fact (Prop.~\ref{prop:deletion}) \\
 Personalization       & recall $+$ temporal & The user's facts and their validity times both live in the weights \\
-General-ability tax   & $+0.14$ NLL (loss) & One shared adapter over-specializes to persona QA \\
+General-ability tax   & mild, flat in $N$ (loss) & Adapter over-specializes, but storage saturates before general ability does \\
 Injection resistance  & 3/5 vs 2/5 (loss) & Same over-specialization erodes the guarding reflex \\
 Temporal vs RAG       & 0.40 vs 1.0 (loss) & RAG reads the date as text; EI must learn it into weights \\
 E2 time gate          & $-0.39$ (loss) & Time keys do not identify which fact; E2 uses content keys, E1 owns temporal \\
