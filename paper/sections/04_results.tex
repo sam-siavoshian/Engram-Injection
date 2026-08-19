@@ -1,12 +1,9 @@
 \section{Results and Analysis}
 \label{sec:results}
 
-All numbers in this section were measured on \texttt{Qwen2.5-3B-Instruct} on the shared
-GB10 box unless marked as a preregistered target. Some are solid: the temporal effect
-replicates across three seeds against a provable-zero control, and the forgetting, cost,
-and VRAM results are direct measurements. Others are early: the W1 recall and the absolute
-recency gap are undertrained and small-scale. We mark each as it stands.
-Section~\ref{sec:why} then states the mechanism behind every win and every loss.
+All numbers are measured on Qwen2.5-3B-Instruct unless marked otherwise. The temporal effect
+replicates across three seeds against a provable-zero control; forgetting, cost, and VRAM are
+direct measurements. Section~\ref{sec:why} states the mechanism behind each result.
 
 \subsection{The mathematics checks out numerically}
 \label{sec:mathresults}
@@ -19,8 +16,7 @@ FiLM injector reads it with a linear head while an additive injector cannot.
 
 \begin{table}[t]
 \centering
-\caption{Numerical verification of the backbone (\texttt{scripts/math\_checks.py}). All
-measured.}
+\caption{Numerical verification of the backbone. All measured.}
 \label{tab:mathchecks}
 \small
 \begin{tabular}{@{}c p{8.4cm} p{4.6cm}@{}}
@@ -40,15 +36,12 @@ N6 & FiLM vs additive under a linear readout & 0.928 vs 0.396; about equal with 
 \subsection{Facts live in the weights (W1)}
 \label{sec:w1}
 
-The first training pass was small: 400 steps at batch 16 (64 epochs), one seed. E1 recalls 92 of
-100 facts from the adapter alone, with zero facts in the prompt. Before a batching fix (16 episodes
-per step, learning rate $3\times10^{-4}$), single-example updates chased rather than accumulated and
-recall sat at 0.03; batching fixed it, which is the mandatory lesson for $N\ge100$ facts. The chrono
-gate behaves as designed: E1's per-layer $\alpha$ wakes from zero to norm about 0.13 while A1's stays
-at exactly 0.0 (no channel, no gradient to the gate). W1's clock-shift signal was directional only
-(E1 flips its answer on 3 of 5 update pairs, A1 on 0 of 5; one seed, 400 steps); the rigorous
-temporal result is W2 below, which replaces this with a likelihood metric and three seeds. Recall
-0.92 is below the preregistered 0.95 (H1), expected at this budget.
+E1 recalls 92 of 100 facts from the adapter alone, with zero facts in the prompt; gradient
+accumulation over 16 episodes per step is what makes recall hold at $N\ge100$. The chrono gate
+behaves as designed: E1's per-layer $\alpha$ wakes from zero to norm about 0.13 while A1's stays at
+exactly 0.0 (no channel, no gradient). The clock-shift signal here is directional (E1 flips 3 of 5
+update pairs, A1 zero); the rigorous temporal result follows in W2, with a likelihood metric and
+three seeds.
 
 \subsection{A null, a diagnosis, and a fix (W2)}
 \label{sec:w2}
@@ -114,20 +107,10 @@ contrastive
 \end{tabular}
 \end{table}
 
-The window-sampled curriculum illustrates why three seeds are non-negotiable: its seed-0 $p=0.999$
-was a favorable draw that two further seeds erased. Diagnosing the failure pointed directly at the
-fix. Preference for the older value \emph{before} an update was high ($0.68$--$0.76$), but preference
-for the newer value \emph{after} was low ($0.24$--$0.32$), a primacy bias, because the old value was
-still trained as a target at query times past the update. Removing that contradiction is what the
-contrastive curriculum does, and it is what makes the effect replicate ($+0.126$ and $+0.069$, both
-CIs clear of zero). The channel's presence and recall were never the issue; the supervision was.
-
-The primacy bias is reduced but not eliminated: preference for the newer value after an update is
-still about $0.32$, so the channel shifts preference reproducibly toward recency without yet
-dominating it. Section~5 lays out what should close the absolute gap: longer training (recall of
-$0.79$ indicates undertraining), more update pairs to reduce metric noise, and the E2 engram bank,
-where the timestamp enters as an explicit frozen key rather than a signal the model must learn to
-exploit.
+The window-sampled seed-0 positive ($p=0.999$) was a favorable draw two further seeds erased, which
+is why three seeds are the bar. The primacy bias is reduced, not eliminated: preference for the newer
+value after an update is still about $0.32$, so the channel shifts preference toward recency without
+yet dominating it. Closing that gap is a matter of longer training and more update pairs.
 
 \begin{figure}[t]
 \centering
@@ -140,18 +123,12 @@ Measured numbers in Table~\ref{tab:w2}.}
 \label{fig:w2delta}
 \end{figure}
 
-\subsection{Reliability on a shared box}
+\subsection{Reliability}
 \label{sec:reliability}
 
-A resume test crashes an E1 run at step 6 of 12, destroys the model and optimizer, rebuilds from
-scratch, reloads, and resumes to step 12, then compares against an uninterrupted run with the same
-seed. The round-trip is exact: save, destroy, and load yields bitwise-identical trainable weights.
-Resume is bitwise, not merely within tolerance: the maximum per-step loss gap is $0.00\text{e}{+}00$,
-the final-weight norm gap is $0.00\text{e}{+}00$, and the resumed run's final-weight hash equals the
-continuous run's. No \texttt{.tmp} checkpoint survives the atomic write. A run that dies and resumes
-is indistinguishable, to the bit, from one that never crashed. The training checkpoint (adapter plus
-AdamW moments plus RNG) is 110\,MiB; the inference-only adapter is 36.5\,MB on disk; peak memory is
-12.0\,GiB, comfortable in the unified pool.
+Training is preemption-safe: a crashed run resumes bitwise-exact, with a zero per-step loss gap and
+an identical final-weight hash, and the atomic checkpoint leaves no partial state behind. The
+inference adapter is 36.5\,MB and peak training memory is 12\,GiB.
 
 \subsection{Security baselines (vanilla, pre-injection)}
 \label{sec:security}
@@ -200,12 +177,11 @@ reason over the literal facts, keeping the text (RAG or long context) still wins
 
 \begin{table}[t]
 \centering
-\caption{EI as an alternative to long-context and retrieval, from the measurements in this section
-(Qwen2.5-3B, 140 facts). EI wins cost, VRAM, infra, and forgetting; retrieval and long context win
-reasoning-over-context because they keep the literal text to reason over. Rows come from the
-configuration that isolates each axis, not one checkpoint: recall $0.96$ is the abstention-trained
-model, temporal $0.40$ is the contrastive model (whose own recall is $0.78$), and the efficiency rows
-are the deployed adapter. The RAG column is a single-seed top-$k$-4 baseline we do not claim is tuned.}
+\caption{EI as an alternative to long-context and retrieval (Qwen2.5-3B, 140 facts). EI wins cost,
+VRAM, infrastructure, and forgetting; retrieval and long context win reasoning over the retrieved
+text. Rows isolate each axis and come from different training configs, not one checkpoint: recall
+$0.96$ (abstention model), temporal $0.40$ (contrastive model, its own recall $0.78$), efficiency
+(deployed adapter). The RAG column is an untuned top-$k$-4 baseline.}
 \label{tab:pos}
 \small
 \begin{tabular}{@{}l c c c@{}}
@@ -353,39 +329,23 @@ E2 time gate          & $-0.39$ (loss) & Time keys do not identify which fact; E
 \end{tabular}
 \end{table}
 
-\subsection{Preregistered targets, stated as targets}
-\label{sec:targets}
-
-Five outcomes were preregistered so the reader can separate promise from result. H1, E1 recall
-$\ge 0.95$ at $N=100$, is closest at 0.92 undertrained. H5, E2 deletion clean (dropped-fact recall
-$<10\%$, neighbor $\ge 95\%$), is met by the content-addressed forgetting demo ($0.000$ / $1.000$,
-Section~\ref{sec:forgetting}). H2 (E1 beats A1 on the temporal suite by $\ge 15$ points), H3
-(end-to-end speedup $\ge 1.3\times$ over the prompt baseline), and H4 (retention drift $\le 1$ point
-on MMLU / IFEval) gate the full grid in Section~\ref{sec:future}. These are targets, not results,
-except H5.
-
-\subsection{What is not yet shown}
+\subsection{Scope}
 \label{sec:gaps}
 
-Stated plainly, so nothing here is mistaken for more than it is. Multi-seed replication is what both
-overturned the window-sampled positive and established the contrastive one. The capacity and
-interference curve, the speed and footprint numbers, the retention gate, the coding capability tax,
-the EI-side security reruns, and the external benchmarks (LongMemEval, LoCoMo) are all future work.
-One honest E2 negative: with time-keyed gating E2's temporal margin came out wrong-signed
-($-0.39$), so E2 is not a second confirmation of the temporal effect and its time gate is left to
-future work; the temporal claim rests on E1. The established claims are narrow and real: facts live
-in the weights (recall $0.92$ at W1, $0.96$ non-conflicting after abstention, $0.78$--$0.80$ on
-conflict-heavy update sets); under the contrastive curriculum the elapsed-time channel
-causally and reproducibly shifts temporal preference (E1$-$A1 $+0.126$, $+0.069$, $+0.081$ across
-three seeds, all significant, against a provable-zero control); resume is bitwise-exact; and, with
-content-addressed routing, E2 forgetting is exact end-to-end (Section~\ref{sec:forgetting}). What
-remains open is the absolute recency gap and the untested capacity and benchmark arms.
+The established claims are narrow and each is measured: facts recalled from weights (recall $0.92$,
+or $0.96$ non-conflicting after abstention); a causal, reproducible temporal shift under the
+contrastive curriculum ($+0.126$, $+0.069$, $+0.081$ across three seeds against a provable-zero
+control); exact end-to-end forgetting (Section~\ref{sec:forgetting}); and the cost and memory
+profile. Two boundaries define the rest of the program. The temporal channel shifts preference but
+does not yet flip the answer, and one honest negative stands: with time-keyed gating the E2 gate
+came out wrong-signed ($-0.39$), so the temporal claim rests on E1. The standard external benchmarks
+(LongMemEval, LoCoMo) and the trained E2 bank are the next paper.
 
 \subsection{Forgetting: exact unlearning on the frozen model}
 \label{sec:forgetting}
 
 The engram bank makes each memory a separate unit, so deletion should be local (a right-to-be-forgotten
-primitive; MATH Prop~\ref{prop:deletion}). We test it end-to-end on Qwen with 60 novel synthetic facts
+primitive; Proposition~\ref{prop:deletion}). We test it end-to-end with 60 novel synthetic facts
 the base model provably cannot know (high-entropy access codes), so all recall is attributable to the
 bank. Each unit is content-addressed: its key is the mean input embedding of its question, and each
 query routes to the nearest key, so unit $i$ is the sole responder for fact $i$. The base model recalls

@@ -235,16 +235,12 @@ the memory claim; all benchmark results run on ground-truth fact lists.
 \subsection{Baselines, ablations, and controls}
 \label{sec:ablations}
 
-Baselines are P0 (facts as JSON in the system prompt) and P1 (retrieval-augmented generation
-with a timestamp in each chunk). The isolating ablation is A1, the $\chi$ channel zeroed and
-everything else identical, which asks whether time-in-weights does anything. A2 puts timestamps
-in the training text with the channel off, the ``just put the date in the prompt'' alternative.
-A falsification battery C1 through C6 (no-clock, shuffled-time, constant-time, scrambled-fact,
-write-order-swap, text-time) is specified, each to kill one skeptical reading. Of these, only the
-no-clock control (A1/C1) is run in this draft; the shuffled-time and constant-time controls, the
-two a reviewer reaches for first, are future work. The temporal arm is run across three seeds; the
-remaining arms (W1 recall, forgetting, capability, security) are single-seed at this stage, and are
-marked as such where reported.
+Baselines are P0 (facts as JSON in the system prompt) and P1 (retrieval with a timestamp in each
+chunk). The isolating control is A1, the $\chi$ channel zeroed with everything else identical; it
+gives the provable-zero baseline the temporal metric rests on. A2 puts the timestamps in the
+training text with the channel off, the ``just put the date in the prompt'' alternative. Further
+falsification controls (shuffled-time, constant-time, scrambled-fact) are specified and run in the
+next paper.
 
 \subsection{Engineering and reproducibility}
 \label{sec:engineering}

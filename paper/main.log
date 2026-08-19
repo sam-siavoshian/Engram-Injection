@@ -546,21 +546,20 @@ Underfull \hbox (badness 10000) in paragraph at lines 94--94
  []
 
 ) (sections/03_methodology [4] [5] [6] [7] [8]) (sections/04_results [9]
-Underfull \hbox (badness 1178) in paragraph at lines 93--93
+Underfull \hbox (badness 1178) in paragraph at lines 86--86
 []\T1/lmr/m/n/10.95 Table 3: []W2, Per-son-aFacts with 25 up-date pairs. Naive 
 cur-ricu-lum: null. Window-
  []
 
-[10]
 File: figures/w2_delta.png Graphic file (type bmp)
 <figures/w2_delta.png>
- [11] [12] [13] [14]
-Overfull \hbox (6.03957pt too wide) in paragraph at lines 336--354
+[10] [11] [12] [13]
+Overfull \hbox (6.03957pt too wide) in paragraph at lines 312--330
  [][] 
  []
 
-[15]) (sections/05_conclusion [16] [17]) (main.bbl [18] [19]) [20] (main.aux)
+) (sections/05_conclusion [14] [15]) [16] (main.bbl [17] [18]) [19] (main.aux)
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: 0B2A2F56F96DA311936425D5AF1E7833;8229.
+(rerunfilecheck)             Checksum: C09397C468D5E05F6E71EE9F4016849F;7708.
  )
-Output written on main.xdv (20 pages, 129004 bytes).
+Output written on main.xdv (19 pages, 120100 bytes).

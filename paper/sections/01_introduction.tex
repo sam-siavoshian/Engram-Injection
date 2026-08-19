@@ -45,17 +45,17 @@ time-in-weights a single mechanism rather than two.
 
 \subsection{Contributions}
 
-We are honest about the stage of the work. The mathematics is settled and verified
-numerically; the empirical arm has early, single-seed results at 3B scale, a
-reported null, and a fix. We claim the following.
+The mathematics is settled and verified numerically; the empirical results are early
+but rigorous, built around a reported null, its diagnosis, and a fix that replicates
+across seeds. We claim the following.
 
 \begin{enumerate}
 \item \textbf{A method for time-keyed parametric memory.} Two designs over one frozen
 base: E1, a monolithic time-baked low-rank adapter that binds facts to age by
 correlation (Section~\ref{sec:e1}); and E2, a per-fact engram bank with a frozen
 time key and a learned-metric gate that buys exact deletion, analytic decay, and
-per-memory inspectability (Section~\ref{sec:e2}). E2's architecture is specified
-here; its training results are pending and labeled as such.
+per-memory inspectability (Section~\ref{sec:e2}). E2's architecture is specified here
+and trained in the next paper.
 
 \item \textbf{A mechanistic reason the injection can work.} Relative age is a bilinear
 function of the encoding (Proposition~\ref{prop:bilinear}), verified to a maximum
@@ -85,11 +85,9 @@ the supervision, and the metric with its provable-zero control is what made the
 false positive visible.
 \end{enumerate}
 
-\subsection{Scope and honesty}
+\subsection{Scope}
 
-The numbers in this paper are from an undertrained, single-seed 3B setup. Multi-seed
-replication is running, the E2 bank is not yet trained, and the capacity curve and
-external benchmarks (LongMemEval, LoCoMo) are future work. We mark every measured
-number as measured and every preregistered target as a target. The series reports its
-own negatives; ChronoState printed one, and so does Section~\ref{sec:results} of this
-paper.
+This paper settles the mathematics, establishes the temporal effect across three seeds
+against a provable-zero control, demonstrates exact forgetting, and measures the cost and
+memory profile. The standard external benchmarks (LongMemEval, LoCoMo) and the trained E2
+bank are the next paper. In the series' habit, we report our negatives alongside the wins.

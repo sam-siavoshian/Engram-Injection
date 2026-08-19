@@ -40,53 +40,27 @@ exactly as papers 1 and 2 scoped it.
 \subsection{Future work}
 \label{sec:future}
 
-The immediate work is replication and completion, in roughly this order.
+The program from here.
 
 \begin{itemize}
-\item \textbf{Multi-seed replication.} Repeat the supersession-aware result across the three-seed
-protocol; a claim whose sign holds across seeds is the bar. A driver for this is running.
+\item \textbf{The E2 bank at scale.} Train the per-fact bank and measure exact deletion against
+Proposition~\ref{prop:deletion} (dropped-fact recall below 10\%, neighbor at or above 95\%),
+alongside the recall-versus-$N$ capacity curve and the sidelobe prediction that a raw-similarity gate
+confuses lags where a metric-gated one does not.
 
-\item \textbf{The E2 bank.} Train the per-fact bank, measure exact deletion against
-Proposition~\ref{prop:deletion} (target recall below 10\% for the dropped fact, neighbor recall at
-or above 95\%), and test the sidelobe prediction: a raw-similarity gate should confuse lags at 1.8,
-7, and 14 hours where a metric-gated one does not.
+\item \textbf{External benchmarks and cost.} LongMemEval as the primary standard test, each session an
+engram keyed by its timestamp, with LoCoMo as a comparability anchor, measured against Cartridges'
+$38.6\times$ memory and $26.4\times$ throughput over in-context learning.
 
-\item \textbf{Capacity and interference.} The recall-versus-$N$ curve at $N \in \{10, 100, 1000\}$,
-with the gradient-overlap interference metric logged live, to locate where the roughly 1{,}152
-rank-1 LoRA slots begin to be shared.
+\item \textbf{Retention and coding.} MMLU and IFEval before and after injection, with the control that
+an active clock must not perturb non-temporal generation; and the coding probe
+(CrossCodeEval~\cite{crosscodeeval2023}, where full cross-file context is worth only $3.5$ to $5$
+exact-match points to the base model) taken to long-horizon agentic sessions, where context rot, not
+single-shot completion, is what parametric memory would relieve.
 
-\item \textbf{Cost and context relief.} The cost-versus-$N$ crossover, honest about where parametric
-memory pays (many turns per fact, key-value-bound serving, large $N$) and where prompts still win
-(few turns, tiny $N$, live writes). The write-once adapter is 36.5\,MB against a per-turn re-prefill
-of the same facts; Cartridges' $38.6\times$ memory and $26.4\times$ throughput over in-context learning
-is the published bar we measure against.
-
-\item \textbf{External benchmarks.} LongMemEval as the primary standard test, with each session written
-as an engram keyed by its session timestamp, and LoCoMo as a comparability anchor.
-
-\item \textbf{Coding, scoped by a preliminary probe.} On CrossCodeEval~\cite{crosscodeeval2023}
-(cross-file next-line completion, \texttt{Qwen2.5-Coder-7B}), our preliminary measurement finds the
-difference between full cross-file context in the prompt and none is only about $3.5$ to $5$
-exact-match points under the faithful repo-level fill-in-the-middle format. On a static
-single-completion benchmark the retrievable cross-file context is worth little, so the most an engram that
-compresses it can do is match the score at roughly six prompt tokens instead of sixteen hundred, at flat
-memory. This bounds the coding contribution honestly: on static completion EI-for-coding is context relief,
-not an accuracy lift. The accuracy case, if there is one, lives in long-horizon agentic sessions where the
-window actually fills and context rot bites turn over turn, which single-shot completion does not exercise;
-that is the setting to test next.
-
-\item \textbf{Retention and the capability tax.} MMLU, IFEval, and code generation before and after
-injection, gated at one point of drift, plus the control that an active clock channel must not perturb
-non-temporal generation.
-
-\item \textbf{Security, EI side.} Rerun the injection battery and the fabrication probes on the injected
-model against the vanilla baselines here, and test the memory-specific surfaces: poisoning through the
-write path, extraction of the stored corpus, and clock spoofing. Exact deletion (Proposition~\ref{prop:deletion})
-is a right-to-be-forgotten primitive with a computable bound, which we will test adversarially.
-
-\item \textbf{Encoder for lifelong horizons.} A v16 encoder with month and year scales, to push the
-ordering cliff that Proposition~\ref{prop:coarsefine} predicts outside the 180-day window and out past a
-year.
+\item \textbf{EI-side security.} Rerun the injection and fabrication probes on the injected model, and
+test the memory-specific surfaces: write-path poisoning, corpus extraction, clock spoofing, and
+adversarial deletion against the computable bound of Proposition~\ref{prop:deletion}.
 \end{itemize}
 
 \subsection{The scoped thesis}
