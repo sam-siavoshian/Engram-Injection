@@ -145,6 +145,19 @@ a single $\chi(\tau_{\text{now}})$, identical to papers 1 and 2. The trainable s
 about 9.58 million parameters: a 36.5\,MB adapter on disk as measured ($19$\,MB if stored in
 BF16). We use the measured 36.5\,MB figure throughout.
 
+\paragraph{Memory order.} A memory is more than a timestamp: it also has a place in a
+sequence, the first fact, the second, the value that supersedes it. We give each memory that
+order explicitly, conditioning the injector on $[\,\chi(\tau)\;\|\;\psi(v_i)\,]$, where $v_i$
+is the memory's order index within its attribute (an updated value is version two, the value
+it replaces version one) and $\psi$ is a fixed sinusoidal code. The clock says \emph{when}
+each value held; the order says \emph{which came first}. Both are the memory's temporal
+address. On a supersession the discrete order is a sharper cue for which value is current
+than the continuous clock alone, so it supports the clock rather than replacing it. Each
+stored value is addressed at its own order, so the clock-shift margin
+(Section~\ref{sec:metric}) still isolates the effect of advancing time while the order lifts
+the absolute preference for the newer value; a shuffled-clock control (order kept, clock
+scrambled) reports whether the order alone carries the effect.
+
 \subsection{E2: the engram bank}
 \label{sec:e2}
 
