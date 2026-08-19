@@ -82,17 +82,14 @@ low-rank adapter that binds facts to age by correlation, and E2, a per-fact
 engram bank with a frozen time key and a learned-metric gate that supports exact
 deletion. First runs on \texttt{Qwen2.5-3B-Instruct} recall 92 of 100 facts from
 the adapter alone. We introduce a likelihood-based clock-shift metric whose no-clock control
-is provably zero by construction. Under a naive curriculum the effect is null and
-does not survive replication (a single seed reached margin $+0.062$ but two others
-were null), which we trace to a primacy bias induced by contradictory supervision:
-the same question is trained to two answers across overlapping query times. A
-supersession-aware, contrastive curriculum removes the contradiction, and the
-effect returns and replicates across all three seeds: E1 margins of $+0.126$,
-$+0.069$, and $+0.081$ (95\% CIs all clear of zero, mean $+0.092$), against a
-control that is exactly zero by construction. The elapsed-time channel thus causally and reproducibly
-shifts the model's log-odds toward the newer value as time advances, though it does not yet flip the
-answer: after an update the stale value still wins about two-thirds of the time. The gain is a
-detectable, reproducible temporal signal, not a solved capability. Separately, the content-addressed variant of the engram bank (the
+is provably zero by construction. Under a supersession-aware, contrastive curriculum,
+in which an updated fact's old and new values are taught only through balanced
+before-and-after episodes, the elapsed-time channel causally and reproducibly shifts
+preference toward the newer value, replicating across three seeds (margins $+0.126$,
+$+0.069$, $+0.081$; 95\% CIs all clear of zero, mean $+0.092$) against that control;
+a supersession-blind curriculum leaves it null. The shift is in log-odds, not yet in
+the answer: after an update the stale value still wins about two-thirds of the time, so
+the gain is a detectable, reproducible temporal signal rather than a solved capability. Separately, the content-addressed variant of the engram bank (the
 time-keyed gate is left to future work) makes forgetting exact on the frozen model, by
 construction of the per-fact routing: deleting half of 60 stored facts drops the
 deleted facts to base-level recall ($1.000 \to 0.000$) while retained facts stay
