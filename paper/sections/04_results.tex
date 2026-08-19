@@ -59,7 +59,7 @@ trained to both the old and the new answer across overlapping query times, the m
 which the clock selects. The three-seed protocol is what makes the positive result trustworthy, and it
 earns its keep. An earlier supersession-aware curriculum that sampled query times across the whole
 window looked significant at seed~0 (margin $+0.062$, $p=0.999$) but was null at two further seeds
-($-0.008$, $-0.013$; Table~\ref{tab:w2}), a single-seed false positive that the provable-zero metric
+($-0.008$, $-0.013$; Table~\ref{tab:w2}, Figure~\ref{fig:w2delta}), a single-seed false positive that the provable-zero metric
 made visible where a lenient text-containment matcher had not. Its failure was a primacy bias, high
 preference for the old value before an update ($0.68$--$0.76$) but low for the new value after
 ($0.24$--$0.32$), from training the old value as a target at query times past the update, which is
@@ -95,6 +95,16 @@ contrastive
 \bottomrule
 \end{tabular}
 \end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.72\linewidth]{figures/w2_delta.png}
+\caption{The three-seed protocol earns its keep. Under the window-sampled curriculum, seed~0 clears
+zero ($p=0.999$) while its two siblings straddle it; the provable-zero metric flags this as a false
+positive. The contrastive curriculum clears zero on all three seeds. A1 (no clock) is exactly zero by
+construction. Numbers in Table~\ref{tab:w2}.}
+\label{fig:w2delta}
+\end{figure}
 
 \subsection{Reliability}
 \label{sec:reliability}
@@ -210,7 +220,7 @@ Storing memory is not free: the adapter shares the frozen model's forward pass, 
 facts in trades against general ability. We measure the trade directly, training the E1
 adapter at growing memory sizes and scoring perplexity on held-out general text (science,
 history, code, and reasoning, with the time channel off) against the untouched base at
-perplexity $8.5$. Two things stand out (Table~\ref{tab:dumbness}). The general-ability tax is
+perplexity $8.5$. Two things stand out (Figure~\ref{fig:dumbness}). The general-ability tax is
 mild, a drift of $+0.06$ to $+0.18$ NLL from $N=5$ to $150$, and it does \emph{not} grow with
 the number of facts. What gives out first is storage, not smarts: at a fixed training budget,
 recall is $1.00$ up to $N=20$, falls to $0.88$ at $N=60$, and $0.39$ at $N=150$, while the
@@ -219,24 +229,14 @@ of room to store new facts before it loses general ability. A precise capability
 knee would train each size to matched recall; this fixed-budget sweep instead shows that, in
 the regime where recall holds, the tax is small and does not compound.
 
-\begin{table}[t]
+\begin{figure}[t]
 \centering
-\caption{Capability versus memory size (E1, time channel off, base perplexity $8.5$). The
-general-ability tax is mild and does not grow with $N$; recall of the stored facts is what
-falls off first, so storage capacity, not general-ability damage, is the binding constraint.}
-\label{tab:dumbness}
-\small
-\begin{tabular}{@{}c c c c@{}}
-\toprule
-Facts $N$ & recall & general-text perplexity & NLL drift vs base \\
-\midrule
-5   & 1.00 & 9.3  & $+0.09$ \\
-20  & 1.00 & 10.2 & $+0.18$ \\
-60  & 0.88 & 9.2  & $+0.08$ \\
-150 & 0.39 & 9.0  & $+0.06$ \\
-\bottomrule
-\end{tabular}
-\end{table}
+\includegraphics[width=0.72\linewidth]{figures/capability.png}
+\caption{Capability versus memory size (E1, time channel off, base perplexity $8.5$). As facts are
+added, recall of the stored facts falls off (teal) while the general-ability tax stays low and flat
+(orange). Storage capacity, not general-ability damage, is the binding constraint.}
+\label{fig:dumbness}
+\end{figure}
 
 \subsection{Why each result comes out as it does}
 \label{sec:why}
