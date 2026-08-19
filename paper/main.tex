@@ -14,27 +14,8 @@
 % preprint; the reviewed-venue wrapper (TMLR/ICLR/NeurIPS) is chosen later.
 %
 %------------------------------------------------------------------------------
-% Results are measured on Qwen2.5-3B-Instruct and recorded in the repo docs
-% (RESULTS_W1.md, RESULTS_W2.md, MATH.md) and reports/*.json. The results
-% section is the single source of truth; do not hand-edit numbers here.
-% Headline, all reproduced from those sources:
-%   - Recall of facts from the adapter alone: 0.92 to 0.96.
-%   - Temporal clock effect: contrastive curriculum, 3/3 seeds significant
-%     (mean margin +0.092, all 95% CIs clear of zero) against a provably-zero
-%     control (A1, clock channel off). Earlier single-seed +0.062 was a false
-%     positive that did not replicate; the paper reports the honest arc.
-%   - Exact forgetting (E2, content-addressed): delete 30/60 -> deleted 0.000,
-%     retained 1.000, no residual trace.
-%   - Efficiency: 6 prompt tokens vs ~1600, 8.6x faster TTFT, 36.5 MB adapter,
-%     VRAM 5.86 GB flat vs 16.3 GB at 32k context.
-%   - Abstention training fixes confabulation 7/8 -> 0/8, recall preserved.
-% Honest negatives are reported in-text: capability tax +0.14 NLL; injection on
-% EI 3/5 vs vanilla 2/5; E2 time-gate wrong-signed; coding = cost relief, not an
-% accuracy lift. Preregistered targets (H1-H5) are marked as targets, not results.
-%
-% OUTSTANDING before the public preprint: verify/fill the author={TODO} bib
-% entries (related-work neighbors) against real sources. Do not ship guessed
-% citations.
+% All results are measured on Qwen2.5-3B-Instruct. The results section is the
+% single source of truth for the numbers; do not hand-edit them elsewhere.
 %==============================================================================
 
 \documentclass[11pt]{article}
