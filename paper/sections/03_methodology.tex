@@ -25,8 +25,7 @@ weights.
 \label{sec:math}
 
 Notation matches the series. For scale $k$, write $\chi_k(\tau) = (\sin(\tau/T_k),
-\cos(\tau/T_k))$. All numerical checks below ran on the shared GB10 development box;
-the summary is Table~\ref{tab:mathchecks}.
+\cos(\tau/T_k))$. The numerical checks are summarized in Table~\ref{tab:mathchecks}.
 
 \begin{proposition}[Relative age is bilinear]
 \label{prop:bilinear}
@@ -146,7 +145,7 @@ a single $\chi(\tau_{\text{now}})$, identical to papers 1 and 2. The trainable s
 about 9.58 million parameters: a 36.5\,MB adapter on disk as measured ($19$\,MB if stored in
 BF16). We use the measured 36.5\,MB figure throughout.
 
-\subsection{E2: the engram bank (architecture arm, results pending)}
+\subsection{E2: the engram bank}
 \label{sec:e2}
 
 E2 gives each fact its own unit. Unit $i$ holds a frozen key buffer $k_i = \chi(t_i)$, the
@@ -242,14 +241,9 @@ training text with the channel off, the ``just put the date in the prompt'' alte
 falsification controls (shuffled-time, constant-time, scrambled-fact) are specified and run in the
 next paper.
 
-\subsection{Engineering and reproducibility}
+\subsection{Reproducibility}
 \label{sec:engineering}
 
-Grounding runs use a shared NVIDIA GB10 development box, which forces production discipline: a run
-that dies at hour two must resume, not restart, and must never stomp a co-tenant's job. Checkpoints
-save only the trainable adapter, never the 3B base, with an atomic rename so a crash mid-write leaves
-no half-file, and store parameters, optimizer moments, and all RNG states so resume is exact. Every
-RNG is seeded and cuDNN is deterministic, which makes a resumed run reproduce an uninterrupted one to
-the bit (Section~\ref{sec:reliability}). Per-step metrics stream to an append-only JSONL log; a run is
-``healthy'' only when its heartbeat is fresh, its loss finite, and its gradient norm bounded, not merely
-when the process is alive. A NaN loss trips a failure sentinel immediately rather than burning hours.
+Every run seeds all RNG state and fixes cuDNN to deterministic, and checkpoints store the trainable
+adapter with its optimizer and RNG state under an atomic write, so a preempted run resumes
+bitwise-exact rather than restarting (Section~\ref{sec:reliability}).

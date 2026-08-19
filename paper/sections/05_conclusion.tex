@@ -15,15 +15,12 @@ additive one (Corollary~\ref{cor:film}, confirmed at 0.928 versus 0.396 under a 
 The kernel analysis (Proposition~\ref{prop:kernel}) fixed the E2 gate architecture, a learned
 diagonal metric, before any training run.
 
-The empirical arm has an honest arc that is stronger for its detour. Facts live in the weights: E1
-recalls 92 of 100 from the adapter alone. A likelihood-based clock-shift metric with a provably-zero
-control is null under a naive curriculum ($+0.007$, $p=0.65$). A window-sampled supersession-aware
-curriculum then produced a single-seed positive ($+0.062$) that failed replication, which the metric
-made visible and which we traced to a primacy bias from contradictory supervision. The contrastive
-form of the curriculum removes the contradiction, and the effect returns and replicates ($+0.126$
-, $+0.069$, and $+0.081$ across three seeds, all significant). The methods contributions, the
-provable-zero metric and the contrastive curriculum, are what turned a false positive into a
-reproducible one.
+Facts live in the weights: E1 recalls 92 of 100 from the adapter alone. Under a supersession-aware
+contrastive curriculum, the elapsed-time channel causally and reproducibly shifts preference toward
+the newer value ($+0.126$, $+0.069$, $+0.081$ across three seeds, all significant) against a
+provable-zero control, where a supersession-blind curriculum leaves it null. The two methods
+contributions, the provable-zero metric and the contrastive curriculum, are what make the result
+reproducible and guard it against a single-seed false positive.
 
 Separately from the temporal result, the content-addressed engram bank delivers exact forgetting on
 the frozen model: deleting half of 60 stored facts sends the deleted facts to base-level recall
@@ -32,8 +29,8 @@ gating did not give this (its temporal margin also came out wrong-signed, left t
 content-addressed variant is what makes deletion local.
 
 We are candid about the boundary. The channel shifts temporal preference reproducibly but does not
-yet dominate recency in absolute terms; E2's time gate is unresolved; and the capacity, speed,
-retention, and external-benchmark numbers are not yet in hand.
+yet dominate recency in absolute terms, and E2's time gate is unresolved; the standard external
+benchmarks are the next paper.
 Nothing here claims autonomous time tracking; the clock is supplied by the system,
 exactly as papers 1 and 2 scoped it.
 

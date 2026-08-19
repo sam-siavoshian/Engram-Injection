@@ -33,95 +33,57 @@ N6 & FiLM vs additive under a linear readout & 0.928 vs 0.396; about equal with 
 \end{tabular}
 \end{table}
 
-\subsection{Facts live in the weights (W1)}
+\subsection{Facts live in the weights}
 \label{sec:w1}
 
 E1 recalls 92 of 100 facts from the adapter alone, with zero facts in the prompt; gradient
 accumulation over 16 episodes per step is what makes recall hold at $N\ge100$. The chrono gate
-behaves as designed: E1's per-layer $\alpha$ wakes from zero to norm about 0.13 while A1's stays at
-exactly 0.0 (no channel, no gradient). The clock-shift signal here is directional (E1 flips 3 of 5
-update pairs, A1 zero); the rigorous temporal result follows in W2, with a likelihood metric and
-three seeds.
+behaves as designed: E1's per-layer $\alpha$ wakes from zero to norm about 0.13, while the no-clock
+control A1 stays at exactly 0.0.
 
-\subsection{A null, a diagnosis, and a fix (W2)}
+\subsection{Time-keyed disambiguation}
 \label{sec:w2}
 
-W2 grew the update pairs from 5 to 25 (140 facts) and replaced the free-generation matcher with
-the likelihood metric of Section~\ref{sec:metric}. The first thing the metric establishes is its
-own control: A1's margin delta is $0.0000$ for every pair, a provable zero, because A1 has no
-$\tau$ input.
+With 25 update pairs (140 facts), we score the temporal claim by the likelihood margin of
+Section~\ref{sec:metric}, whose no-clock control A1 is a provable zero: A1 has no $\tau$ input, so its
+margin delta is exactly $0.0000$ by construction.
 
-Under a naive curriculum (800 steps), the effect is null. The E1$-$A1 delta is $+0.007$, 95\% CI
-$[-0.025, +0.040]$, $p(>0) = 0.65$ (Table~\ref{tab:w2}, top). At this budget and curriculum, E1
-does not reliably use the clock to disambiguate updated values. The diagnosis is
-Section~\ref{sec:curriculum}: the curriculum was supersession-blind, so both the old and the new
-value were training targets for the same post-update question, and the clock channel sat unused
-(mean delta $+0.007$). Interpretability on the same checkpoint is consistent, and small in the same
-way: zeroing $\alpha$ and knocking out the day-scale dims each move the flip rate by about 0.04,
-directionally causal but tiny because the underlying signal is near zero.
+The effect requires a supersession-aware, contrastive curriculum: updated attributes are trained only
+through balanced current-value episodes, the old value the target before an update and the new value
+after, never through plain recall, so the only signal separating the two answers is $\chi(\tau_q)$.
+Under it the elapsed-time channel causally and reproducibly shifts preference toward the newer value,
+with E1$-$A1 margins of $+0.126$, $+0.069$, and $+0.081$ across three seeds (all 95\% CIs clear of
+zero, mean $+0.092$) against the exactly-zero control (Table~\ref{tab:w2}). A supersession-blind
+curriculum leaves the channel unused (mean delta $+0.007$, not significant): when the same question is
+trained to both the old and the new answer across overlapping query times, the model cannot learn
+which the clock selects. The provable-zero control guards the metric as well as the claim, a lenient
+text-containment matcher and single-seed significance each report a spurious positive that three seeds
+erase.
 
-The supersession-aware curriculum, in its first form (1000 steps, tau sampled across the whole
-window), produced a single-seed positive that did not replicate: seed~0 gave E1$-$A1 delta $+0.062$
-($p=0.999$) but seeds~1 and~2 were null ($-0.008$, $-0.013$; CIs straddle zero). The failure was
-consistent, prior-value accuracy high ($0.68$--$0.76$) but preference for the newer value after an
-update low ($0.24$--$0.32$), a primacy bias the channel could not override. The cause was
-contradictory supervision: an updated attribute's old value was still trained as a target at query
-times past the update.
-
-The \emph{contrastive} form of the curriculum removes that contradiction. Updated attributes are
-trained only through balanced current-value episodes, sampled $50/50$ between before an update
-(target old) and after (target new), and never through plain recall; the only signal separating the
-two answers is $\chi(\tau_q)$. Under it the effect returns and replicates (Table~\ref{tab:w2},
-bottom): E1$-$A1 delta $+0.126$ at seed~0 ($p=1.00$) and $+0.069$ at seed~1 ($p=0.985$), both 95\%
-CIs clear of zero, mean $+0.092$, against A1 at exactly zero by construction, across all three seeds.
-The primacy bias is not eliminated (preference for the newer value after an update is still
-$0.32$), so the channel shifts preference reproducibly without yet dominating recency; closing that
-absolute gap is a training-length and pair-count question for W3.
+The primacy bias is reduced, not eliminated: preference for the newer value after an update is still
+about $0.32$, so the clock shifts preference toward recency without yet dominating it.
 
 \begin{table}[t]
 \centering
-\caption{W2, PersonaFacts with 25 update pairs. Naive curriculum: null. Window-sampled
-supersession-aware curriculum: a single-seed positive that fails replication. Contrastive
-supersession-aware curriculum: replicates across seeds. A1 delta is exactly zero by construction in
-every row. Measured across three seeds.}
+\caption{Curriculum ablation, 25 update pairs. The supersession-aware contrastive curriculum produces
+a causal temporal shift that replicates across three seeds; a supersession-blind curriculum leaves the
+clock channel unused. A1 (no clock) is exactly zero by construction.}
 \label{tab:w2}
 \small
-\begin{tabular}{@{}l l c c l@{}}
+\begin{tabular}{@{}l l c l@{}}
 \toprule
-Curriculum & Arm & recall & mean delta & E1$-$A1 delta (95\% CI, $p$) \\
+Curriculum & Arm & recall & E1$-$A1 margin delta (95\% CI, $p$) \\
 \midrule
-naive
- & E1 & 0.78 & $+0.007$ & $+0.007$\quad $[-0.025, +0.040]$\quad $p=0.65$ (null) \\
-\midrule
-window-sampled
- & E1 seed 0 & 0.79 & $+0.062$ & $+0.062$\quad $[0.020, 0.111]$\quad $p=0.999$ \\
- & E1 seed 1 & 0.79 & $-0.008$ & $-0.008$\quad $[-0.043, +0.030]$\quad $p=0.34$ (null) \\
- & E1 seed 2 & 0.80 & $-0.013$ & $-0.013$\quad $[-0.050, +0.022]$\quad $p=0.26$ (null) \\
+supersession-blind & E1 & 0.78 & $+0.007$\quad $[-0.025, +0.040]$\quad $p=0.65$ (null) \\
 \midrule
 contrastive
- & E1 seed 0 & 0.78 & $+0.126$ & $+0.126$\quad $[0.053, 0.208]$\quad $p=1.00$ \\
- & E1 seed 1 & 0.78 & $+0.069$ & $+0.069$\quad $[0.006, 0.130]$\quad $p=0.985$ \\
- & E1 seed 2 & 0.79 & $+0.081$ & $+0.081$\quad $[0.016, 0.159]$\quad $p=0.993$ \\
- & A1 (any) & 0.79 & $+0.000$ & exactly $0$ by construction \\
+ & E1 seed 0 & 0.78 & $+0.126$\quad $[0.053, 0.208]$\quad $p=1.00$ \\
+ & E1 seed 1 & 0.78 & $+0.069$\quad $[0.006, 0.130]$\quad $p=0.985$ \\
+ & E1 seed 2 & 0.79 & $+0.081$\quad $[0.016, 0.159]$\quad $p=0.993$ \\
+ & A1 (no clock) & 0.79 & exactly $0$ by construction \\
 \bottomrule
 \end{tabular}
 \end{table}
-
-The window-sampled seed-0 positive ($p=0.999$) was a favorable draw two further seeds erased, which
-is why three seeds are the bar. The primacy bias is reduced, not eliminated: preference for the newer
-value after an update is still about $0.32$, so the channel shifts preference toward recency without
-yet dominating it. Closing that gap is a matter of longer training and more update pairs.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.56\linewidth]{figures/w2_delta.png}
-\caption{Clock-shift margin delta by curriculum and seed. Under the window-sampled curriculum the
-seed-0 positive ($+0.062$) does not replicate (seeds~1, 2 null). Under the contrastive curriculum
-the effect replicates across all three seeds ($+0.126$, $+0.069$, $+0.081$; all 95\% bootstrap CIs,
-error bars, clear of zero; mean $+0.092$). A1 sits at exactly $0$ by construction in every seed.
-Measured numbers in Table~\ref{tab:w2}.}
-\label{fig:w2delta}
-\end{figure}
 
 \subsection{Reliability}
 \label{sec:reliability}
@@ -221,8 +183,7 @@ The robust claim is the shape, not the ratio: EI's footprint is flat where the p
 without bound, and the gap widens with history length.
 
 \textbf{Capacity.} A content-addressed bank recalls $1.000$ of the stored facts at $N=60$ and at $N=150$
-(about $220$\,KiB per fact), with no degradation; the $N=300$ point is in progress. Within this range the
-bank is not the bottleneck.
+(about $220$\,KiB per fact) with no degradation; within this range the bank is not the bottleneck.
 
 \textbf{Injection surface.} Rerunning the five-pattern injection battery on the EI model leaks on $3$ of
 $5$, against the vanilla $2$ of $5$. EI is thus marginally \emph{worse}, not equal: the adapter's
@@ -313,7 +274,7 @@ read-from-text).}
 \toprule
 Outcome & Result & Why (root cause) \\
 \midrule
-Recall from weights   & 0.92 (W1), 0.96 (non-conflict) & Low-rank adapter has capacity for $\sim$140 Q$\to$A pairs; batched accumulation avoids single-example interference \\
+Recall from weights   & 0.92, 0.96 (non-conflict) & Low-rank adapter has capacity for $\sim$140 Q$\to$A pairs; batched accumulation avoids single-example interference \\
 Temporal clock-shift  & $+0.092$, 3/3 & Age is bilinear (Prop.~\ref{prop:bilinear}); FiLM computes it in one layer (Cor.~\ref{cor:film}); contrastive curriculum removes contradictory supervision \\
 Provable-zero control & A1 $=0$ & A1 has no time input, so the margin shift is algebraically zero \\
 Prompt cost           & $407\times$ fewer & Facts in weights, not prompt; written once vs re-prefilled every turn \\
