@@ -105,7 +105,7 @@ def train_and_measure(n, seed, steps, base_nll):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sizes", default="20,60,140,300")
+    ap.add_argument("--sizes", default="5,20,60,150,300")
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
     sizes = [int(s) for s in a.sizes.split(",")]
@@ -123,7 +123,7 @@ if __name__ == "__main__":
 
     rows = []
     for n in sizes:
-        steps = max(600, n * 5)                              # more facts need more passes
+        steps = max(150, min(300, n))                        # lean: enough to memorize, fast enough to sweep
         r = train_and_measure(n, a.seed, steps, base_nll)
         rows.append(r)
         print("CAPABILITY:", json.dumps(r), flush=True)
