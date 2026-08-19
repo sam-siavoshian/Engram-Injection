@@ -1,6 +1,6 @@
 %==============================================================================
 % Engram Injection: Time-Keyed Parametric Memory in a Frozen Language Model
-% Paper 3 of the time-injection series. SPIE proceedings manuscript.
+% Paper 3 of the time-injection series. Venue-neutral arXiv preprint.
 %
 % Working alternative title (Sam decides at writing time): "ChronoEngram:
 % Time-Keyed Parametric Memory in a Frozen Language Model". See PROPOSAL.md
@@ -9,12 +9,9 @@
 %
 %------------------------------------------------------------------------------
 % COMPILE (do NOT commit build artifacts):
-%   pdflatex main
-%   bibtex   main
-%   pdflatex main
-%   pdflatex main
-% Requires spie.cls and spiebib.bst on the TeX path (SPIE author template).
-% These are NOT vendored here; download from the SPIE manuscript template.
+%   tectonic main.tex        # one command: fetches packages, runs the bib loop
+% Self-contained: no external class/style files to vendor. Venue-neutral arXiv
+% preprint; the reviewed-venue wrapper (TMLR/ICLR/NeurIPS) is chosen later.
 %
 %------------------------------------------------------------------------------
 % WHAT IS REAL vs PLACEHOLDER IN THIS DRAFT (read before editing numbers):
@@ -49,19 +46,30 @@
 %   uncertain bib fields (marked % TODO in references.bib).
 %==============================================================================
 
-\documentclass[]{spie}  % US letter. Use [a4paper] for A4.
+\documentclass[11pt]{article}
 
+% ---- Venue-neutral arXiv preprint setup. Self-contained: builds with a single
+%      `tectonic main.tex`, no external class/style files to vendor. ----
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
 \usepackage{amsmath,amsfonts,amssymb}
 \usepackage{amsthm}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{multirow}
+\usepackage{authblk}
 \usepackage[colorlinks=true, allcolors=blue]{hyperref}
 
-% Lightweight theorem environments (spie.cls does not define them).
+% Theorem environments.
 \newtheorem{proposition}{Proposition}
 \newtheorem{corollary}{Corollary}
+
+% Shims for macros the SPIE class used to provide.
+\providecommand{\keywords}[1]{\par\medskip\noindent\textbf{Keywords:} #1\par}
+\providecommand{\acknowledgments}{\section*{Acknowledgments}}
 
 \renewcommand{\baselinestretch}{1.0}
 
@@ -69,7 +77,7 @@
 
 % ChronoEngram is the working alternative title brand (see header comment).
 
-\author[a]{Sam Siavoshian}
+\author[a]{Sam Siavoshian\thanks{Correspondence: samsiavoshian2009@gmail.com}}
 \author[b]{Omar Ramadan}
 \author[b]{Amir Kashif Saeed}
 \author[b]{Benjamin A. Johnson}
@@ -78,9 +86,7 @@
 
 \affil[a]{Independent Researcher, California, USA}
 \affil[b]{Johns Hopkins University, Whiting School of Engineering, Baltimore, MD, USA}
-
-\authorinfo{Further author information: (Send correspondence to S.S.)\\
-S.S.: E-mail: samsiavoshian2009@gmail.com}
+\date{}
 
 \begin{document}
 \maketitle
@@ -133,7 +139,7 @@ time encoding, frozen language model, personalization, machine unlearning}
 
 The authors thank the Qwen team for releasing the Qwen model family and the developers of open-source tools used in the experiments. The authors gratefully acknowledge the Computer and Information Technology (CIT) program within the Johns Hopkins University Whiting School of Engineering, Engineering for Professionals, which encompasses Artificial Intelligence, Computer Science, Cybersecurity, Data Analytics, Data Science, and Information Systems Engineering. The support provided through this program was instrumental to this work.
 
+\bibliographystyle{unsrt}
 \bibliography{references}
-\bibliographystyle{spiebib}
 
 \end{document}
