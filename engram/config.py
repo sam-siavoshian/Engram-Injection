@@ -31,6 +31,9 @@ class EngramConfig:
     constant_time: bool = False         # C3
     ordinal_tag: bool = False           # memory-order channel: [chi(tau) || order]
     ordinal_dim: int = 8
+    temporal_margin_lambda: float = 0.0  # Phase 5: weight on the hinge margin loss (0 = off)
+    temporal_margin_mu: float = 0.5      # hinge margin: want m_before < -mu, m_after > +mu
+    temporal_margin_p: float = 0.5       # fraction of steps that add a margin term
     lr: float = 3e-4
     weight_decay: float = 0.0
     grad_clip: float = 1.0
@@ -72,6 +75,8 @@ ABLATIONS: tuple[ArmConfig, ...] = (
     ArmConfig("E1", "headline: time-baked adapter", {}),
     ArmConfig("E1-ord", "time + memory-order tag (clock supported by arrival order)", {"ordinal_tag": True}),
     ArmConfig("E1-ord-shuf", "order kept, clock shuffled: does order carry it?", {"ordinal_tag": True, "shuffle_time": True}),
+    ArmConfig("E1-margin", "Phase 5: temporal-margin hinge loss, no ordinal", {"temporal_margin_lambda": 0.25}),
+    ArmConfig("E1-ord-margin", "ordinal + temporal-margin hinge (best shot at the flip)", {"ordinal_tag": True, "temporal_margin_lambda": 0.25}),
     ArmConfig("A1", "chi channel zeroed (THE ablation)", {"chi_channel": False}),
     ArmConfig("A2", "timestamps as text, channel off", {"chi_channel": False, "time_as_text": True}),
     ArmConfig("A-add", "additive injection vs FiLM (Corollary 1)", {"inject": "additive"}),

@@ -131,6 +131,24 @@ def train(cfg: EngramConfig, run_dir: str, device: str = "cuda") -> dict:
                 loss.backward()
                 batch_loss += loss.item() * cfg.batch_size
             batch_loss /= cfg.batch_size
+
+            # Phase 5: temporal-margin hinge. Push logP(new)-logP(old) below -mu
+            # before the update and above +mu after, so the swing actually crosses
+            # zero (drives the answer flip, not just a bigger margin).
+            if cfg.temporal_margin_lambda > 0 and updated_attrs and rng.random() < cfg.temporal_margin_p:
+                attr = updated_attrs[rng.integers(len(updated_attrs))]
+                pair = [f for f in facts if f.attribute == attr]
+                old_f = min(pair, key=lambda f: f.t_i)
+                new_f = max(pair, key=lambda f: f.t_i)
+                q = new_f.question
+                t_before = (old_f.t_i + new_f.t_i) / 2.0
+                t_after = min(cfg.window_days * 86400.0, new_f.t_i + 3 * 86400.0)
+                m_before = model.margin(q, new_f.answer, old_f.answer, t_before, version=1)
+                m_after = model.margin(q, new_f.answer, old_f.answer, t_after, version=2)
+                mu = cfg.temporal_margin_mu
+                Lt = torch.clamp(mu + m_before, min=0.0) + torch.clamp(mu - m_after, min=0.0)
+                (cfg.temporal_margin_lambda * Lt).backward()
+
             gnorm = torch.nn.utils.clip_grad_norm_(
                 [p for p in model.parameters() if p.requires_grad], cfg.grad_clip)
             opt.step()

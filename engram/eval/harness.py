@@ -79,10 +79,17 @@ def eval_clock_shift_ll(m: EngramE1, cfg: EngramConfig) -> dict:
         q = new.question
         t_before = (old.t_i + new.t_i) / 2
         t_after = min(cfg.window_days * DAY, new.t_i + 3 * DAY)
-        m_before = (m.answer_logprob(q, new.answer, t_before, version=new.version)
-                    - m.answer_logprob(q, old.answer, t_before, version=old.version))
-        m_after = (m.answer_logprob(q, new.answer, t_after, version=new.version)
-                   - m.answer_logprob(q, old.answer, t_after, version=old.version))
+        # Query at the era-count valid by tau (how many versions exist so far),
+        # matching how the current-value curriculum conditioned the query. Both
+        # candidates are scored at the SAME query version, so the margin measures
+        # "which value is current in this era" rather than each value's own tag.
+        times = (old.t_i, new.t_i)
+        qv_before = max(1, sum(1 for t in times if t <= t_before))
+        qv_after = max(1, sum(1 for t in times if t <= t_after))
+        m_before = (m.answer_logprob(q, new.answer, t_before, version=qv_before)
+                    - m.answer_logprob(q, old.answer, t_before, version=qv_before))
+        m_after = (m.answer_logprob(q, new.answer, t_after, version=qv_after)
+                   - m.answer_logprob(q, old.answer, t_after, version=qv_after))
         deltas.append(m_after - m_before)
         prefers_new_after.append(m_after > 0)
         prefers_old_before.append(m_before < 0)

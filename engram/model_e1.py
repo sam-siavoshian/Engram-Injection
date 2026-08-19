@@ -79,6 +79,23 @@ class EngramE1:
             total += logp[pos - 1, ids[0, pos]].item()
         return total
 
+    def answer_logprob_grad(self, prompt: str, answer: str, tau: float, version: float = 0.0):
+        """Grad-enabled total log-prob of answer tokens, for the temporal-margin loss.
+        Returns a scalar tensor (keeps the graph); do not wrap in no_grad."""
+        ids = self.tok(prompt + answer, return_tensors="pt").input_ids.to(self.device)
+        plen = self.tok(prompt, return_tensors="pt").input_ids.shape[1]
+        logits = self._logits(ids, tau, self.cfg.chi_channel, version)
+        logp = torch.log_softmax(logits[0].float(), dim=-1)
+        total = logp.new_zeros(())
+        for pos in range(plen, ids.shape[1]):
+            total = total + logp[pos - 1, ids[0, pos]]
+        return total
+
+    def margin(self, question: str, new_ans: str, old_ans: str, tau: float, version: float = 0.0):
+        """logP(new) - logP(old) at (tau, version), with grad. Positive = prefers new."""
+        return (self.answer_logprob_grad(question, new_ans, tau, version)
+                - self.answer_logprob_grad(question, old_ans, tau, version))
+
     @torch.no_grad()
     def generate(self, prompt: str, tau: float, max_new: int = 24,
                  stop_at_newline: bool = True, version: float = 0.0) -> str:
