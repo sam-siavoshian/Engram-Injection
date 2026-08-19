@@ -237,9 +237,10 @@ the memory claim; all benchmark results run on ground-truth fact lists.
 Baselines are P0 (facts as JSON in the system prompt) and P1 (retrieval with a timestamp in each
 chunk). The isolating control is A1, the $\chi$ channel zeroed with everything else identical; it
 gives the provable-zero baseline the temporal metric rests on. A2 puts the timestamps in the
-training text with the channel off, the ``just put the date in the prompt'' alternative. Further
-falsification controls (shuffled-time, constant-time, scrambled-fact) are specified and run in the
-next paper.
+training text with the channel off, the ``just put the date in the prompt'' alternative. Six controls
+are specified; of these only the no-clock control (A1) is run here. The shuffled-time and constant-time
+controls, which would rule out the strongest alternative readings of the effect, are future work, and
+we state the gap rather than leave it implicit.
 
 \subsection{Reproducibility}
 \label{sec:engineering}
