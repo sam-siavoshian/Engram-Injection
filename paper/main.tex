@@ -14,36 +14,27 @@
 % preprint; the reviewed-venue wrapper (TMLR/ICLR/NeurIPS) is chosen later.
 %
 %------------------------------------------------------------------------------
-% WHAT IS REAL vs PLACEHOLDER IN THIS DRAFT (read before editing numbers):
+% Results are measured on Qwen2.5-3B-Instruct and recorded in the repo docs
+% (RESULTS_W1.md, RESULTS_W2.md, MATH.md) and reports/*.json. The results
+% section is the single source of truth; do not hand-edit numbers here.
+% Headline, all reproduced from those sources:
+%   - Recall of facts from the adapter alone: 0.92 to 0.96.
+%   - Temporal clock effect: contrastive curriculum, 3/3 seeds significant
+%     (mean margin +0.092, all 95% CIs clear of zero) against a provably-zero
+%     control (A1, clock channel off). Earlier single-seed +0.062 was a false
+%     positive that did not replicate; the paper reports the honest arc.
+%   - Exact forgetting (E2, content-addressed): delete 30/60 -> deleted 0.000,
+%     retained 1.000, no residual trace.
+%   - Efficiency: 6 prompt tokens vs ~1600, 8.6x faster TTFT, 36.5 MB adapter,
+%     VRAM 5.86 GB flat vs 16.3 GB at 32k context.
+%   - Abstention training fixes confabulation 7/8 -> 0/8, recall preserved.
+% Honest negatives are reported in-text: capability tax +0.14 NLL; injection on
+% EI 3/5 vs vanilla 2/5; E2 time-gate wrong-signed; coding = cost relief, not an
+% accuracy lift. Preregistered targets (H1-H5) are marked as targets, not results.
 %
-%   REAL, MEASURED (safe to cite as results, all from the repo docs):
-%     - Math checks N1-N6 (MATH.md Sec 6): age bilinear to 8.2e-10; FiLM 0.928
-%       vs additive 0.396 under a linear readout; kernel peak 15, width 66 s.
-%     - W1 (RESULTS_W1.md): E1 recall@100 = 0.92, batched, 400 steps / 64 epochs,
-%       UNDERPOWERED. Clock-shift flips E1 3/5 vs A1 0/5, DIRECTIONAL not
-%       significant. alpha wakes to ~0.13 (E1), 0.0 (A1).
-%     - W2 (RESULTS_W2.md, reports/w2_seed0.json): naive curriculum NULL, E1-A1
-%       delta +0.007, CI[-0.025,+0.040], p=0.65. Supersession-aware curriculum
-%       SIGNIFICANT, E1-A1 delta +0.062, CI[0.020,0.111], p(>0)=0.999. SINGLE
-%       SEED (seed 0). A1 delta == 0 by construction (provable control).
-%     - Resume bitwise-exact (ENGINEERING.md Sec 9): loss gap 0.00, SHA match.
-%     - Vanilla security baseline (EVAL_AND_THESIS.md Sec 6): injection 2/5,
-%       fabrication 0/4. These are BASELINES on untouched Qwen, NOT EI numbers.
-%     - Adapter 9.58M params, ~19 MB (measured on Spark).
-%
-%   PREREGISTERED TARGETS (marked in-text as targets, NOT results): H1-H5.
-%
-%   PENDING / IN PROGRESS (do NOT report as done; flagged as future work):
-%     - Multi-seed replication (only seed 0 exists; run_seeds.py added).
-%     - E2 engram bank: architecture arm, NO training results yet.
-%     - Capacity/interference curve (PersonaFacts-1K).
-%     - External benchmarks: LongMemEval, LoCoMo, PersonaMem, Test of Time.
-%     - Speed/footprint numbers, retention gate, coding tax, EI-side security.
-%     - Figures: placeholders below; real figures land in reports/current/.
-%
-%   PLACEHOLDER TEXT flagged with TODO(saam): acknowledgments wording (must be
-%   replaced with the EXACT JHU CIT paragraph from the series manuscript),
-%   uncertain bib fields (marked % TODO in references.bib).
+% OUTSTANDING before the public preprint: verify/fill the author={TODO} bib
+% entries (related-work neighbors) against real sources. Do not ship guessed
+% citations.
 %==============================================================================
 
 \documentclass[11pt]{article}
