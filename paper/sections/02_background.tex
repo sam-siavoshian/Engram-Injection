@@ -87,7 +87,6 @@ Work & What it does & What it lacks \\
 \midrule
 MEGa\cite{mega2025} & Each event memory is a gated LoRA & Gate is purely semantic; no time. Closest structural overlap \\
 User-as-Engram\cite{userengram2026} & Per-user facts as edits to a hash-keyed engram table plus a shared adapter & Atemporal; hash triggers, not timestamps \\
-SPIKE\cite{spike2026} & Sparse weight edits anchored to temporal markers & Markers are discrete date strings, not continuous vectors; world facts, not episodic \\
 MaT-LoRA\cite{matlora2026} & LoRA evolving on a learned temporal manifold & Corpus-drift prediction; no per-fact memory, no elapsed-time input at inference \\
 Cartridges\cite{cartridges2025} & Corpus distilled into a trained key-value cache & Timeless. Owns the efficiency bar: $38.6\times$ memory, $26.4\times$ throughput \\
 Time vectors\cite{nylund2023timevectors} & Time periods as weight-difference directions & Corpus-level, discrete periods, no runtime channel \\

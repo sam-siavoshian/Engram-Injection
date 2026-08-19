@@ -115,50 +115,45 @@
   year    = {2025}
 }
 
-@article{cartridges2025,
-  author  = {TODO},
-  title   = {Cartridges: Storing Long Contexts in Trained Key-Value Caches via Self-Study},
-  journal = {arXiv preprint arXiv:2506.06266},
-  year    = {2025},
-  note    = {Reports 38.6x memory and 26.4x throughput vs in-context learning.}
+@inproceedings{cartridges2025,
+  author    = {Eyuboglu, Sabri and Ehrlich, Ryan and Arora, Simran and Guha, Neel and Zinsley, Dylan and Liu, Emily and Tennien, Will and Rudra, Atri and Zou, James and Mirhoseini, Azalia and R{\'e}, Christopher},
+  title     = {Cartridges: Lightweight and General-Purpose Long Context Representations via Self-Study},
+  booktitle = {Proc.\ International Conference on Learning Representations (ICLR)},
+  year      = {2026},
+  note      = {arXiv:2506.06266. Reports 38.6x memory and 26.4x throughput vs in-context learning.}
 }
 
 %------------------- Closest prior work: per-event weight memory --------------
 
 @article{mega2025,
-  author  = {TODO},
-  title   = {MEGa: Per-Event Gated Adapters for Memory in Language Models},
+  author  = {Pan, Xu and Hahami, Ely and Zhang, Zechen and Sompolinsky, Haim},
+  title   = {Memorization and Knowledge Injection in Gated {LLM}s},
   journal = {arXiv preprint arXiv:2504.21239},
   year    = {2025},
-  note    = {Closest structural overlap: gated per-event LoRA with a semantic (not temporal) gate.}
+  note    = {MEGa. Closest structural overlap: gated per-event LoRA with a semantic (not temporal) gate.}
 }
 
 @article{userengram2026,
-  author  = {TODO},
-  title   = {User as Engram: Per-User Facts as Hash-Keyed Edits over a Shared Adapter},
+  author  = {Li, Bojie},
+  title   = {User as Engram: Internalizing Per-User Memory as Local Parametric Edits},
   journal = {arXiv preprint arXiv:2606.19172},
   year    = {2026}
 }
 
-@inproceedings{spike2026,
-  author    = {TODO},
-  title     = {SPIKE: Sparse Weight Edits Anchored to Temporal Markers},
-  booktitle = {Proc.\ AAAI Conference on Artificial Intelligence},
-  year      = {2026}
-}
-
 @article{matlora2026,
-  author  = {TODO},
-  title   = {MaT-LoRA: Temporal-Manifold Low-Rank Adaptation for Corpus Drift},
+  author  = {Yao, Yiheng and Cai, Zekun and Song, Xinyuan and Kobayashi, Hiroki Hill and Song, Xuan and Shibasaki, Ryosuke and Zhao, Liang},
+  title   = {Manifold-Aware Temporal Domain Generalization for Large Language Models},
   journal = {arXiv preprint arXiv:2602.11965},
-  year    = {2026}
+  year    = {2026},
+  note    = {MaT-LoRA.}
 }
 
 @article{deepseekengram2026,
-  author  = {TODO},
-  title   = {Engram: Hashed n-gram Lookup Memory for Language Models},
+  author  = {Cheng, Xin and Tian, Rui and Zeng, Wangding and Dai, Damai and Chen, Qinyu and Wang, Bingxuan and Xie, Zhenda and Huang, Kezhao and Yu, Xingkai and Deng, Chengqi and Zhou, Shangyan and Zhao, Chenggang and Hao, Zhewen and Li, Yukun and Zhang, Han and Zhang, Zhengyan and Wei, Yixu and Xu, M. Y. and Zhang, Huishuai and Zhao, Dongyan and Liang, Wenfeng},
+  title   = {Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models},
   journal = {arXiv preprint arXiv:2601.07372},
-  year    = {2026}
+  year    = {2026},
+  note    = {DeepSeek Engram. \url{https://github.com/deepseek-ai/Engram}}
 }
 
 %---------------------------- Time encodings ----------------------------------
