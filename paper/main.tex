@@ -108,22 +108,25 @@ the same question is trained to two answers across overlapping query times. A
 supersession-aware, contrastive curriculum removes the contradiction, and the
 effect returns and replicates across all three seeds: E1 margins of $+0.126$,
 $+0.069$, and $+0.081$ (95\% CIs all clear of zero, mean $+0.092$), against a
-control that is exactly zero by construction. The elapsed-time channel thus causally and reproducibly shifts
-preference toward the newer value as time advances, though absolute recency
-dominance is not yet reached. Separately, a content-addressed engram bank makes
-forgetting exact on the frozen model: deleting half of 60 stored facts drops the
+control that is exactly zero by construction. The elapsed-time channel thus causally and reproducibly
+shifts the model's log-odds toward the newer value as time advances, though it does not yet flip the
+answer: after an update the stale value still wins about two-thirds of the time. The gain is a
+detectable, reproducible temporal signal, not a solved capability. Separately, the content-addressed variant of the engram bank (the
+time-keyed gate is left to future work) makes forgetting exact on the frozen model, by
+construction of the per-fact routing: deleting half of 60 stored facts drops the
 deleted facts to base-level recall ($1.000 \to 0.000$) while retained facts stay
 at $1.000$, with no residual trace of a removed memory. Because the facts live in
 the weights instead of the prompt, the model answers from a six-token prompt rather
 than a 2{,}442-token one, a $407\times$ token reduction that cuts time-to-first-token
-by $8.6\times$ and holds VRAM flat at $5.9$\,GB where a 32k-token prompt history costs
-$16.3$\,GB. Injecting memories at first makes the model confabulate on questions it
-was never given (seven of eight), a regression that abstention training removes (zero
-of eight) while recall is preserved. The gains are on cost, memory footprint, and
-exact deletion; the honest cost is a mild general-ability tax and that reasoning over
-the literal dated text, where retrieval still leads, is traded for a learned in-weight
-clock. Capacity and external benchmarks are in progress; we state what is measured and
-what is not.
+by $8.6\times$; and the adapter's VRAM footprint stays flat as memories accumulate,
+where a growing prompt history instead inflates the key-value cache without bound
+($16.3$\,GB at a 32k-token context). Injecting memories at first makes the model
+confabulate on questions it was never given (seven of eight), a regression that
+abstention training removes (zero of eight) while recall is preserved. The gains are on
+cost, memory footprint, and exact deletion. The honest costs are two: a mild
+general-ability tax, and that EI trades the literal dated text for a learned in-weight
+clock, so retrieval still leads on tasks that reason over that text. Capacity and
+external benchmarks are in progress; we state what is measured and what is not.
 \end{abstract}
 
 \keywords{temporal memory, parametric memory, model editing, low-rank adaptation,

@@ -57,16 +57,17 @@ rank-1 LoRA slots begin to be shared.
 
 \item \textbf{Cost and context relief.} The cost-versus-$N$ crossover, honest about where parametric
 memory pays (many turns per fact, key-value-bound serving, large $N$) and where prompts still win
-(few turns, tiny $N$, live writes). The write-once adapter is about 19\,MB against a per-turn re-prefill
+(few turns, tiny $N$, live writes). The write-once adapter is 36.5\,MB against a per-turn re-prefill
 of the same facts; Cartridges' $38.6\times$ memory and $26.4\times$ throughput over in-context learning
 is the published bar we measure against.
 
 \item \textbf{External benchmarks.} LongMemEval as the primary standard test, with each session written
 as an engram keyed by its session timestamp, and LoCoMo as a comparability anchor.
 
-\item \textbf{Coding, scoped by a preliminary probe.} On CrossCodeEval (cross-file next-line completion,
-\texttt{Qwen2.5-Coder-7B}), the difference between full cross-file context in the prompt and none is only
-about $3.5$ to $5$ exact-match points under the faithful repo-level fill-in-the-middle format. On a static
+\item \textbf{Coding, scoped by a preliminary probe.} On CrossCodeEval~\cite{crosscodeeval2023}
+(cross-file next-line completion, \texttt{Qwen2.5-Coder-7B}), our preliminary measurement finds the
+difference between full cross-file context in the prompt and none is only about $3.5$ to $5$
+exact-match points under the faithful repo-level fill-in-the-middle format. On a static
 single-completion benchmark the retrievable cross-file context is worth little, so the most an engram that
 compresses it can do is match the score at roughly six prompt tokens instead of sixteen hundred, at flat
 memory. This bounds the coding contribution honestly: on static completion EI-for-coding is context relief,
@@ -92,8 +93,9 @@ year.
 
 Move memory from the prompt into the weights, key it by when using the same chronometric channel the
 series already trusts for now, and one mechanism offers context relief, flat-cost personalization,
-provable forgetting, and a first brick of temporal cognition. Each of those is to be measured and none
-oversold. What this paper delivers toward it is the mathematics in full, the reliability in full, a
+provable forgetting, and a small but causal, reproducible temporal signal that shifts the model's
+log-odds toward the newer value without yet flipping its answer. Each of those is to be measured and
+none oversold. What this paper delivers toward it is the mathematics in full, the reliability in full, a
 deterministic temporal metric with a provable-zero control, and a reproducible demonstration that the
 clock channel causally shifts how a frozen model reasons about the age of a stored memory. Whether a stronger design
 recovers the effect is the open question the rest of the series will answer.

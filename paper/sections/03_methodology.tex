@@ -143,7 +143,8 @@ Propositions~\ref{prop:bilinear} and Corollary~\ref{cor:film} say the hypothesis
 reachable by FiLM plus LoRA contains the target function of Eq.~\eqref{eq:target}; the
 experiment asks whether stochastic gradient descent finds it. The inference interface stays
 a single $\chi(\tau_{\text{now}})$, identical to papers 1 and 2. The trainable surface is
-about 9.58 million parameters, roughly a 19\,MB adapter, measured.
+about 9.58 million parameters: a 36.5\,MB adapter on disk as measured ($19$\,MB if stored in
+BF16). We use the measured 36.5\,MB figure throughout.
 
 \subsection{E2: the engram bank (architecture arm, results pending)}
 \label{sec:e2}
@@ -239,9 +240,11 @@ with a timestamp in each chunk). The isolating ablation is A1, the $\chi$ channe
 everything else identical, which asks whether time-in-weights does anything. A2 puts timestamps
 in the training text with the channel off, the ``just put the date in the prompt'' alternative.
 A falsification battery C1 through C6 (no-clock, shuffled-time, constant-time, scrambled-fact,
-write-order-swap, text-time) each kills one skeptical reading; the shuffled-time and constant-time
-controls are the two a reviewer reaches for first, and both run unprompted. Every arm runs three
-seeds in the full protocol.
+write-order-swap, text-time) is specified, each to kill one skeptical reading. Of these, only the
+no-clock control (A1/C1) is run in this draft; the shuffled-time and constant-time controls, the
+two a reviewer reaches for first, are future work. The temporal arm is run across three seeds; the
+remaining arms (W1 recall, forgetting, capability, security) are single-seed at this stage, and are
+marked as such where reported.
 
 \subsection{Engineering and reproducibility}
 \label{sec:engineering}
