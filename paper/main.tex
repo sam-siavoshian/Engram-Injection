@@ -113,8 +113,17 @@ preference toward the newer value as time advances, though absolute recency
 dominance is not yet reached. Separately, a content-addressed engram bank makes
 forgetting exact on the frozen model: deleting half of 60 stored facts drops the
 deleted facts to base-level recall ($1.000 \to 0.000$) while retained facts stay
-at $1.000$, with no residual trace of a removed memory. Capacity and external
-benchmarks are in progress; we state what is measured and what is not.
+at $1.000$, with no residual trace of a removed memory. Because the facts live in
+the weights instead of the prompt, the model answers from a six-token prompt rather
+than a 2{,}442-token one, a $407\times$ token reduction that cuts time-to-first-token
+by $8.6\times$ and holds VRAM flat at $5.9$\,GB where a 32k-token prompt history costs
+$16.3$\,GB. Injecting memories at first makes the model confabulate on questions it
+was never given (seven of eight), a regression that abstention training removes (zero
+of eight) while recall is preserved. The gains are on cost, memory footprint, and
+exact deletion; the honest cost is a mild general-ability tax and that reasoning over
+the literal dated text, where retrieval still leads, is traded for a learned in-weight
+clock. Capacity and external benchmarks are in progress; we state what is measured and
+what is not.
 \end{abstract}
 
 \keywords{temporal memory, parametric memory, model editing, low-rank adaptation,

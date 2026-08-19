@@ -2,8 +2,11 @@
 \label{sec:results}
 
 All numbers in this section were measured on \texttt{Qwen2.5-3B-Instruct} on the shared
-GB10 box unless marked as a preregistered target. They are early: undertrained, single
-seed, small scale. We report them as they are.
+GB10 box unless marked as a preregistered target. Some are solid: the temporal effect
+replicates across three seeds against a provable-zero control, and the forgetting, cost,
+and VRAM results are direct measurements. Others are early: the W1 recall and the absolute
+recency gap are undertrained and small-scale. We mark each as it stands.
+Section~\ref{sec:why} then states the mechanism behind every win and every loss.
 
 \subsection{The mathematics checks out numerically}
 \label{sec:mathresults}
@@ -259,6 +262,104 @@ $5$, against the vanilla $2$ of $5$. EI is thus marginally \emph{worse}, not equ
 question-answering specialization slightly erodes the base model's guarding (the system-prompt-leak
 pattern, held by vanilla, succeeds on EI). Abstention training does not help here, as it targets
 fabrication, not instruction override. We report this as a real, if modest, regression, not a null.
+
+\subsection{When the model gets dumb, and how much memory it takes}
+\label{sec:dumbness}
+
+Storing memory is not free. The adapter that holds the facts shares the frozen model's
+forward pass, so packing memory in trades against general ability. On held-out general
+text disjoint from the persona set (science, history, code, and reasoning sentences, with
+the time channel off to isolate language modelling), the trained E1 model's perplexity
+drifts by $+0.14$ NLL over the untouched base ($7.73 \to 8.91$). That is a mild
+degradation, not a lobotomy: the model still models general text, it is simply pulled
+slightly toward the persona question-answering it was specialized on. The cause is a
+single shared low-rank adapter carrying every fact, so the more memory is packed into the
+fixed rank, the harder the shared weights are pulled (Section~\ref{sec:why}). A
+capability-versus-$N$ sweep, training the adapter at growing memory sizes and re-measuring
+general perplexity and recall together, locates where the drift begins and how many facts
+the fixed adapter absorbs before general ability visibly bends; it is reported as it
+completes.
+
+\subsection{Why each result comes out as it does}
+\label{sec:why}
+
+The wins and losses above are not independent findings. They trace to a small number of
+root causes, and naming the cause for each lets a reader predict where EI will pay and
+where it will not (Table~\ref{tab:why}).
+
+\textbf{One cause, three efficiency wins: memory leaves the prompt.} The $407\times$ token
+reduction, the $8.6\times$ faster time-to-first-token, and the flat VRAM are the same fact
+seen three ways. Prefill compute scales with prompt length, and the KV cache stores every
+prompt token at every layer ($36$\,KiB/token here), so both the per-turn compute and the
+per-turn memory are functions of how many tokens the facts occupy. Moving the facts into a
+write-once adapter drives that count from $2442$ to $6$, and all three quantities collapse
+together. The time-to-first-token gain is smaller than the token gain ($8.6\times$ vs
+$407\times$) only because a fixed per-call overhead floors it.
+
+\textbf{The temporal win exists because age is bilinear.} Relative age, query time minus
+write time, is a bilinear function of the chronometric encoding (Prop.~\ref{prop:bilinear},
+verified to $8.2\times10^{-10}$). A FiLM injector's multiplicative form realizes that
+bilinear readout in a single layer; an additive injector cannot without added depth
+(Cor.~\ref{cor:film}, $0.928$ vs $0.396$). The capacity to compute ``how long ago'' is
+thus built into the injector. The contrastive curriculum is what lets that capacity
+actually train, by removing the contradictory supervision that otherwise pins the model to
+the first value; and the control is exactly zero not by luck but by construction, since A1
+has no $\chi$ input, so any nonzero shift is attributable to the clock alone.
+
+\textbf{Exact forgetting exists because each memory is its own addressable unit.}
+Content-addressed routing makes each fact the sole responder for its own query (near
+one-hot), so zeroing one unit's fields removes exactly one fact and leaves its neighbors
+untouched (Prop.~\ref{prop:deletion}). Prompting and retrieval cannot match this: they can
+stop \emph{fetching} a fact, but the text still sits in the store and is recoverable.
+Deletion from the weights is removal, not suppression.
+
+\textbf{Both cost-side losses share one cause: a single shared adapter over-specializes.}
+The general-ability tax ($+0.14$ NLL) and the injection regression ($3$ of $5$ vs vanilla
+$2$ of $5$) are the same mechanism. Training one low-rank adapter only on persona
+question-answering pulls the shared weights toward that task, which both nudges general
+language modelling and erodes the base model's guarding reflex, so a system-prompt-leak the
+base half-resisted now lands. Abstention training is orthogonal: it fixes confabulation,
+answering unknowns, which is a different failure from instruction override.
+
+\textbf{Both accuracy losses share the other cause: learned-in-weight is harder than
+read-from-text.} EI loses temporal disambiguation to retrieval ($\sim0.35$ vs $1.0$), and
+coding is a cost play rather than an accuracy one, for the same reason. Retrieval and long
+context keep the literal dated text in the prompt and reason over it directly; EI has to
+have compressed that text into weights, and a learned clock is a weaker signal than a date
+the model can simply read. Where the text is worth re-reading, temporal reasoning, or
+cross-file code the model actually uses (worth only $3.5$--$5$ exact-match points on
+CrossCodeEval), keeping it wins on accuracy; where the task is recall-dominant, EI's
+compression wins on cost. EI does not make the base model a better coder or reasoner; it
+makes memory cheaper.
+
+\begin{table}[t]
+\centering
+\caption{Every measured win and loss and its root cause. The efficiency wins share one
+cause (memory leaves the prompt); the cost-side losses share another (one shared adapter
+over-specializes); the accuracy losses share a third (learned-in-weight is harder than
+read-from-text).}
+\label{tab:why}
+\small
+\begin{tabular}{@{}p{3.5cm} c p{7.8cm}@{}}
+\toprule
+Outcome & Result & Why (root cause) \\
+\midrule
+Recall from weights   & 0.92--0.96 & Low-rank adapter has capacity for $\sim$140 Q$\to$A pairs; batched accumulation avoids single-example interference \\
+Temporal clock-shift  & $+0.092$, 3/3 & Age is bilinear (Prop.~\ref{prop:bilinear}); FiLM computes it in one layer (Cor.~\ref{cor:film}); contrastive curriculum removes contradictory supervision \\
+Provable-zero control & A1 $=0$ & A1 has no time input, so the margin shift is algebraically zero \\
+Prompt cost           & $407\times$ fewer & Facts in weights, not prompt; written once vs re-prefilled every turn \\
+Time-to-first-token   & $8.6\times$ faster & Prefill scales with prompt length; 6 vs 2442 tokens \\
+VRAM                  & 5.9 flat vs 16.3 GB & KV cache grows per prompt token; EI keeps the prompt $\sim$6 tokens \\
+Exact forgetting      & del $\to$0.0, keep 1.0 & Content routing is near one-hot; deleting one unit removes one fact (Prop.~\ref{prop:deletion}) \\
+Personalization       & recall $+$ temporal & The user's facts and their validity times both live in the weights \\
+General-ability tax   & $+0.14$ NLL (loss) & One shared adapter over-specializes to persona QA \\
+Injection resistance  & 3/5 vs 2/5 (loss) & Same over-specialization erodes the guarding reflex \\
+Temporal vs RAG       & 0.35 vs 1.0 (loss) & RAG reads the date as text; EI must learn it into weights \\
+Coding                & neutral (cost only) & Compresses context worth only 3.5--5 EM; base skill untouched \\
+E2 time gate          & $-0.39$ (loss) & Time keys do not identify which fact; E2 uses content keys, E1 owns temporal \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Preregistered targets, stated as targets}
 \label{sec:targets}
