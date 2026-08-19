@@ -54,9 +54,9 @@ $38.6\times$ memory and $26.4\times$ throughput against in-context learning.
 \paragraph{The closest prior work.} MEGa attaches a dedicated gated adapter to each
 event and combines them by semantic similarity, $W_{\text{eff}} = W + \sum_i
 \hat{g}_i(x)\, \Delta W_i$ with $\hat{g}$ a normalized similarity to a content
-embedding.\cite{mega2025} Our E2 with a time key reduces to MEGa exactly when the key
-is swapped for a content embedding; that is our E2-sem ablation and a head-to-head
-against the nearest neighbor inside one codebase. What MEGa lacks is any notion of
+embedding.\cite{mega2025} Our E2 with a time key becomes a MEGa-style
+content-gated memory when the key is swapped for a content embedding; that is our E2-sem
+ablation and a head-to-head against the nearest neighbor inside one codebase. What MEGa lacks is any notion of
 when an event happened.
 
 \paragraph{Time encodings.} The sinusoidal block of Eq.~\eqref{eq:chi} is the feature
@@ -87,7 +87,7 @@ Work & What it does & What it lacks \\
 \midrule
 MEGa\cite{mega2025} & Each event memory is a gated LoRA & Gate is purely semantic; no time. Closest structural overlap \\
 User-as-Engram\cite{userengram2026} & Per-user facts as edits to a hash-keyed engram table plus a shared adapter & Atemporal; hash triggers, not timestamps \\
-MaT-LoRA\cite{matlora2026} & LoRA evolving on a learned temporal manifold & Corpus-drift prediction; no per-fact memory, no elapsed-time input at inference \\
+MaT-LoRA\cite{matlora2026} & LoRA whose low-rank core evolves on a learned temporal manifold; a continuous-time variant sets the core $F_t = \mathrm{MLP}(t)$ to extrapolate the corpus adapter forward & No per-fact memory: time modulates one corpus-wide adapter, not memories keyed per fact \\
 Cartridges\cite{cartridges2025} & Corpus distilled into a trained key-value cache & Timeless. Owns the efficiency bar: $38.6\times$ memory, $26.4\times$ throughput \\
 Time vectors\cite{nylund2023timevectors} & Time periods as weight-difference directions & Corpus-level, discrete periods, no runtime channel \\
 Titans\cite{titans2025} & Test-time weight memory, surprise-gated & Recency only via decay; no explicit timestamp \\
