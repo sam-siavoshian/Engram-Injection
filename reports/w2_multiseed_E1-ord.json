@@ -4,29 +4,29 @@
   "A1_delta": 0.0,
   "seeds": [
     {
-      "seed": 1,
-      "recall": 0.793,
-      "mean_delta": 0.7012,
+      "seed": 3,
+      "recall": 0.771,
+      "mean_delta": 0.9922,
       "ci95": [
-        0.5108,
-        0.8865
+        0.6472,
+        1.3695
       ],
       "p_gt0": 1.0,
-      "prefers_old_before": 0.84,
-      "prefers_new_after": 0.32
+      "prefers_old_before": 0.8,
+      "prefers_new_after": 0.24
     },
     {
-      "seed": 2,
-      "recall": 0.857,
-      "mean_delta": 8.9075,
+      "seed": 4,
+      "recall": 0.764,
+      "mean_delta": 0.3239,
       "ci95": [
-        6.8863,
-        10.8711
+        0.2139,
+        0.4371
       ],
       "p_gt0": 1.0,
-      "prefers_old_before": 0.96,
-      "prefers_new_after": 0.68
+      "prefers_old_before": 0.72,
+      "prefers_new_after": 0.36
     }
   ],
-  "mean_delta_across_seeds": 4.8044
+  "mean_delta_across_seeds": 0.6581
 }

@@ -4,29 +4,41 @@
   "A1_delta": 0.0,
   "seeds": [
     {
-      "seed": 1,
-      "recall": 0.886,
-      "mean_delta": 0.9473,
+      "seed": 5,
+      "recall": 0.85,
+      "mean_delta": 0.8704,
       "ci95": [
-        0.6932,
-        1.1957
+        0.5723,
+        1.1769
       ],
       "p_gt0": 1.0,
-      "prefers_old_before": 0.88,
-      "prefers_new_after": 0.84
+      "prefers_old_before": 0.8,
+      "prefers_new_after": 0.72
     },
     {
-      "seed": 2,
-      "recall": 0.914,
-      "mean_delta": 13.7924,
+      "seed": 6,
+      "recall": 0.886,
+      "mean_delta": 10.2152,
       "ci95": [
-        11.4563,
-        16.0244
+        8.4198,
+        11.9074
       ],
       "p_gt0": 1.0,
-      "prefers_old_before": 1.0,
-      "prefers_new_after": 0.84
+      "prefers_old_before": 0.96,
+      "prefers_new_after": 0.92
+    },
+    {
+      "seed": 7,
+      "recall": 0.893,
+      "mean_delta": 4.3511,
+      "ci95": [
+        2.85,
+        5.9357
+      ],
+      "p_gt0": 1.0,
+      "prefers_old_before": 0.92,
+      "prefers_new_after": 0.72
     }
   ],
-  "mean_delta_across_seeds": 7.3699
+  "mean_delta_across_seeds": 5.1456
 }
