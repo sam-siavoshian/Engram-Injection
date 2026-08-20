@@ -168,13 +168,18 @@ def build_persona_facts(seed: int = 0, window_days: int = 180,
                         n_updates: int = 5, n_stable: int = 20) -> list[Fact]:
     """Deterministic fact DB. Defaults give the frozen PersonaFacts-100 (5 update
     pairs). n_updates>5 grows the set for powered clock-shift runs (W2)."""
-    assert n_updates <= len(PREF_UPDATES) and n_stable <= len(PREF_STABLE)
+    assert n_stable <= len(PREF_STABLE)
     rng = np.random.default_rng(seed)
     facts: list[Fact] = []
     fid = 0
 
     stable = PREF_STABLE[:n_stable]
-    updates = PREF_UPDATES[:n_updates]
+    updates = list(PREF_UPDATES[:n_updates])
+    # Phase 11 scale: synthesize extra update pairs beyond the hand-written 25
+    # so the benchmark can grow (e.g. 100 pairs) without new templates.
+    while len(updates) < n_updates:
+        i = len(updates)
+        updates.append((f"trait_{i}", f"opta{i}", f"optb{i}"))
     # timestamps drawn up front so the DB is a pure function of (seed, sizes)
     n_total = len(IDENTITY) + len(stable) + 2 * len(updates) + len(RELATIONS) + len(EVENTS)
     times = _assign_times(n_total, rng, window_days)

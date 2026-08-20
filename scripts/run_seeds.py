@@ -35,16 +35,18 @@ if __name__ == "__main__":
     ap.add_argument("--seeds", default="1,2")
     ap.add_argument("--steps", type=int, default=1000)
     ap.add_argument("--arm", default="E1")
+    ap.add_argument("--pairs", type=int, default=25)   # n_update_pairs (Phase 11 scale: 100)
     ap.add_argument("--runs", default="runs/seed")
     a = ap.parse_args()
     seeds = [int(s) for s in a.seeds.split(",")]
+    sfx = "" if a.pairs == 25 else f"_p{a.pairs}"
 
     rows = []
     for seed in seeds:
         base = EngramConfig(seed=seed, max_steps=a.steps, ckpt_every=max(200, a.steps // 3),
-                            n_update_pairs=25, n_stable_pref=20)
+                            n_update_pairs=a.pairs, n_stable_pref=20)
         cfg = ARMS_BY_ID[a.arm].build(base)
-        run_dir = f"{a.runs}_{a.arm}/{seed}"
+        run_dir = f"{a.runs}_{a.arm}{sfx}/{seed}"
         print(f"=== E1 seed={seed} steps={a.steps} hash={cfg.hash()} ===", flush=True)
         print("train:", train(cfg, run_dir), flush=True)
 
@@ -64,7 +66,7 @@ if __name__ == "__main__":
     summary = {"steps": a.steps, "arm": a.arm, "A1_delta": 0.0,
                "seeds": rows, "mean_delta_across_seeds": round(float(np.mean(all_means)), 4)}
     os.makedirs("reports", exist_ok=True)
-    with open(f"reports/w2_multiseed_{a.arm}.json", "w") as f:
+    with open(f"reports/w2_multiseed_{a.arm}{sfx}.json", "w") as f:
         json.dump(summary, f, indent=2)
     print("\n=== MULTISEED SUMMARY ===")
     print(json.dumps(summary, indent=2))
