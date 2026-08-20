@@ -112,6 +112,8 @@ if __name__ == "__main__":
     ap.add_argument("--n", type=int, default=150)
     ap.add_argument("--steps", type=int, default=1500)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--device", default="cuda")            # "mps" on the Mac mini
+    ap.add_argument("--batch-size", type=int, default=16)  # drop to 4 on the 16GB Mac mini
     a = ap.parse_args()
 
     torch.manual_seed(a.seed)
@@ -121,8 +123,8 @@ if __name__ == "__main__":
     print(f"TAQA: {len(chains)} questions, {sum(len(c['years']) for c in chains)} (q,year) probes, "
           f"~{n_changes} value-eras", flush=True)
 
-    cfg = ARMS_BY_ID[a.arm].build(EngramConfig(seed=a.seed, batch_size=16, lr=3e-4))
-    model = EngramE1(cfg, "cuda")
+    cfg = ARMS_BY_ID[a.arm].build(EngramConfig(seed=a.seed, batch_size=a.batch_size, lr=3e-4))
+    model = EngramE1(cfg, a.device)
 
     base_acc = evaluate(model, chains, use_chi=False)     # untrained = base model, no memory
     print(f"BASE (no injection) accuracy: {base_acc:.3f}", flush=True)
