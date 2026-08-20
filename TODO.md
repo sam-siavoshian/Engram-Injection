@@ -22,6 +22,14 @@ All on **Qwen2.5-3B-Instruct**, synthetic PersonaFacts data.
 The gap to NeurIPS-main is empirical breadth: real standard benchmarks + published-method
 comparisons, not our own synthetic PersonaFacts. Ranked shortlist:
 
+**LIVE STATUS (2026-08-20):**
+- **TAQA** — harness built (`scripts/taqa_run.py`), running on Spark seed 0; seed 1 queued. Real Wikipedia facts, current-value-by-year, base vs clock-on vs clock-off.
+- **TempLAMA** — harness built (`scripts/templama_run.py`), running on Mac mini (MPS, n=150) + Spark queue (n=300 ×2 seeds + time-only ablation). Real Wikidata facts; reports NON-DEFAULT-year accuracy (where the clock overrides the static answer).
+- **CounterFact** — harness built (`scripts/counterfact_run.py`), queued on Spark. Reframed as time-gated supersession: efficacy + pre-state gate + locality, all logprob-scored (fast).
+- Compute: Spark (GB10) = workhorse via `scripts/bench_queue.sh` (one job at a time, full speed). Mac mini (M4/MPS) = ~15× slower, carries one small benchmark in parallel (cross-hardware replication). Scale test dropped (flip already 10-seed replicated).
+- **Still to build:** TOFU (deletion), LongMemEval (memory + judge), Cartridges cost writeup.
+
+
 1. **LongMemEval** (ICLR 2025, arXiv 2410.10813) — **MOST IMPORTANT, a reviewer will ask by name.**
    The assistant-memory standard, with native **knowledge-update** AND **temporal-reasoning** subsets
    (= our claims 2+3 in one dataset). Metric: QA accuracy, GPT-4o judge. Beat: long-context GPT-4o
