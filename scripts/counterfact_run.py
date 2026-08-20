@@ -36,14 +36,20 @@ T_AFTER = W * 0.75
 
 
 def load_counterfact(n, hold, seed):
-    p = hf_hub_download("NeelNanda/counterfact-tracing",
-                        "data/train-00000-of-00001-36693f2cad948c42.parquet", repo_type="dataset")
-    import pyarrow.parquet as pq
-    t = pq.read_table(p)
-    cols = {k: t.column(k).to_pylist() for k in ["prompt", "target_true", "target_false"]}
-    items = [{"prompt": cols["prompt"][i], "old": cols["target_true"][i], "new": cols["target_false"][i]}
-             for i in range(t.num_rows)
-             if cols["target_true"][i].strip() and cols["target_false"][i].strip()]
+    # vendored JSONL (portable, no pyarrow on the Spark venv); fall back to parquet where pyarrow exists
+    jl = Path(__file__).resolve().parent.parent / "data" / "counterfact.jsonl"
+    if jl.exists():
+        rows = [json.loads(l) for l in open(jl)]
+    else:
+        p = hf_hub_download("NeelNanda/counterfact-tracing",
+                            "data/train-00000-of-00001-36693f2cad948c42.parquet", repo_type="dataset")
+        import pyarrow.parquet as pq
+        t = pq.read_table(p, columns=["prompt", "target_true", "target_false"])
+        c = {k: t.column(k).to_pylist() for k in ["prompt", "target_true", "target_false"]}
+        rows = [{"prompt": c["prompt"][i], "target_true": c["target_true"][i], "target_false": c["target_false"][i]}
+                for i in range(t.num_rows)]
+    items = [{"prompt": r["prompt"], "old": r["target_true"], "new": r["target_false"]}
+             for r in rows if r["target_true"].strip() and r["target_false"].strip()]
     random.Random(seed).shuffle(items)
     return items[:n], items[n:n + hold]     # injected, held-out (locality)
 
