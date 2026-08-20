@@ -16,7 +16,7 @@ import json
 import random
 import re
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -52,15 +52,11 @@ def load_templama(n, seed, split):
     p = hf_hub_download("Yova/templama", f"{split}_with_aliases.json", repo_type="dataset")
     rows = [json.loads(l) for l in open(p)]
     byq = defaultdict(dict)          # query -> {year: (canon, aliasset)}
-    default = {}                     # query -> canonical most-frequent (the base model's likely answer)
     for r in rows:
         if not r.get("answer"):
             continue
         canon, aliases = _canon(r["answer"][0])
         byq[r["query"]][int(r["date"])] = (canon, aliases)
-        if r["query"] not in default:
-            mf = r.get("most_frequent_answer") or {}
-            default[r["query"]] = _norm((mf.get("original_name") or mf.get("name") or [canon])[0])
     chains = []
     for q, yrs in byq.items():
         years = sorted(yrs)
@@ -75,8 +71,10 @@ def load_templama(n, seed, split):
             byyear[y] = (canon, ver, aliases)
         if max(x[1] for x in byyear.values()) < 2:   # require >= 1 real change
             continue
+        # default = most-frequent value across years = what a static (clockless) model would say
+        default = _norm(Counter(v[0] for v in byyear.values()).most_common(1)[0][0])
         prompt = q.split("_X_")[0].rstrip()           # "Gianluigi Buffon plays for"
-        chains.append({"q": prompt, "byyear": byyear, "years": years, "default": default.get(q, "")})
+        chains.append({"q": prompt, "byyear": byyear, "years": years, "default": default})
     random.Random(seed).shuffle(chains)
     return chains[:n]
 
