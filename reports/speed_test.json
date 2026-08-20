@@ -1,0 +1,15 @@
+{
+  "n_facts": 140,
+  "P0_prompt_memory": {
+    "prompt_tokens": 2442,
+    "ttft_s": 0.362,
+    "tok_per_s": 1.9
+  },
+  "EI_weight_memory": {
+    "prompt_tokens": 6,
+    "ttft_s": 0.042,
+    "tok_per_s": 16.8
+  },
+  "adapter_mb": 36.5,
+  "prompt_token_ratio": 407.0
+}

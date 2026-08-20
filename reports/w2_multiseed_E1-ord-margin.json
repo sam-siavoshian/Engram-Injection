@@ -1,0 +1,32 @@
+{
+  "steps": 1000,
+  "arm": "E1-ord-margin",
+  "A1_delta": 0.0,
+  "seeds": [
+    {
+      "seed": 1,
+      "recall": 0.886,
+      "mean_delta": 0.9473,
+      "ci95": [
+        0.6932,
+        1.1957
+      ],
+      "p_gt0": 1.0,
+      "prefers_old_before": 0.88,
+      "prefers_new_after": 0.84
+    },
+    {
+      "seed": 2,
+      "recall": 0.914,
+      "mean_delta": 13.7924,
+      "ci95": [
+        11.4563,
+        16.0244
+      ],
+      "p_gt0": 1.0,
+      "prefers_old_before": 1.0,
+      "prefers_new_after": 0.84
+    }
+  ],
+  "mean_delta_across_seeds": 7.3699
+}

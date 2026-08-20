@@ -1,0 +1,44 @@
+{
+  "steps": 1000,
+  "arm": "E1-margin",
+  "A1_delta": 0.0,
+  "seeds": [
+    {
+      "seed": 0,
+      "recall": 0.829,
+      "mean_delta": 0.722,
+      "ci95": [
+        0.5031,
+        0.9474
+      ],
+      "p_gt0": 1.0,
+      "prefers_old_before": 0.88,
+      "prefers_new_after": 0.72
+    },
+    {
+      "seed": 1,
+      "recall": 0.829,
+      "mean_delta": 0.7177,
+      "ci95": [
+        0.5467,
+        0.8831
+      ],
+      "p_gt0": 1.0,
+      "prefers_old_before": 0.84,
+      "prefers_new_after": 0.76
+    },
+    {
+      "seed": 2,
+      "recall": 0.857,
+      "mean_delta": 0.7703,
+      "ci95": [
+        0.5907,
+        0.9544
+      ],
+      "p_gt0": 1.0,
+      "prefers_old_before": 0.84,
+      "prefers_new_after": 0.76
+    }
+  ],
+  "mean_delta_across_seeds": 0.7367
+}

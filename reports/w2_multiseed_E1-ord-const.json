@@ -1,0 +1,20 @@
+{
+  "steps": 1000,
+  "arm": "E1-ord-const",
+  "A1_delta": 0.0,
+  "seeds": [
+    {
+      "seed": 0,
+      "recall": 0.821,
+      "mean_delta": 0.17,
+      "ci95": [
+        0.1195,
+        0.2192
+      ],
+      "p_gt0": 1.0,
+      "prefers_old_before": 0.84,
+      "prefers_new_after": 0.24
+    }
+  ],
+  "mean_delta_across_seeds": 0.17
+}

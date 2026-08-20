@@ -1,0 +1,141 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{booktabs,array,xcolor,enumitem}
+\usepackage[colorlinks=true,allcolors=teal]{hyperref}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+
+\definecolor{win}{HTML}{2C7A58}
+\definecolor{loss}{HTML}{AB423B}
+\definecolor{part}{HTML}{A8720F}
+\definecolor{neu}{HTML}{697180}
+\definecolor{ink}{HTML}{1A1F26}
+\definecolor{teal}{HTML}{2F6F7F}
+
+\newcommand{\WIN}{\textcolor{win}{\textbf{WIN}}}
+\newcommand{\LOSS}{\textcolor{loss}{\textbf{LOSS}}}
+\newcommand{\FRONT}{\textcolor{part}{\textbf{FRONTIER}}}
+\newcommand{\NEU}{\textcolor{neu}{\textbf{NEUTRAL}}}
+\newcommand{\MILD}{\textcolor{win}{\textbf{MILD}}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+\pagestyle{empty}
+
+{\color{teal}\small\textbf{ENGRAM INJECTION}\hfill STATUS BRIEF \textperiodcentered\ 19 Aug 2026}\\[-2pt]
+{\color{ink}\LARGE\textbf{Cheap, deletable, time-aware memory --- in the weights}}\\[2pt]
+{\color{neu}Time-keyed parametric memory in a frozen LLM. Target: PALM @ NeurIPS 2026 (deadline 24 Aug).}
+
+\vspace{2pt}\hrule\vspace{6pt}
+
+Every benchmark we ran, what won and what did not, and by how much. The efficiency and forgetting wins
+are solid; the time signal is real and just got $\sim$4$\times$ stronger; the answer-flip is the one
+frontier, computing now. \textbf{Tally: 14 wins, 1 frontier, 3 losses, 1 neutral.}
+
+\vspace{4pt}
+{\color{teal}\textbf{THE POINT --- memory + time}}\\[3pt]
+\begin{tabular}{L{4.4cm} L{3.5cm} l l}
+\toprule
+\textbf{Benchmark} & \textbf{vs} & \textbf{Result} & \textbf{Verdict}\\
+\midrule
+Facts recalled from weights & base can't know & 0.92--0.96 & \WIN\\
+Capacity & --- & 100\% to N=150 & \WIN\\
+Temporal shift, time only & no-clock control = 0 & $\delta$ +0.092 (3 seeds) & \WIN\\
+Temporal \textbf{+ memory-order} \textit{(today)} & time only (+0.145) & $\delta$ \textbf{+0.625} (seed 0) & \WIN\\
+\quad$\hookrightarrow$ does it flip the answer? & prefers-new was 0.24 & 0.28 & \FRONT\\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+{\color{teal}\textbf{EFFICIENCY --- strongest wins}}\\[3pt]
+\begin{tabular}{L{4.4cm} L{3.5cm} l l}
+\toprule
+\textbf{Benchmark} & \textbf{vs} & \textbf{Result} & \textbf{Verdict}\\
+\midrule
+Prompt cost & 2{,}442 tokens in prompt & 6 tokens (\textbf{407$\times$} fewer) & \WIN\\
+Speed (time to first token) & 0.36 s & 0.04 s (\textbf{8.6$\times$}) & \WIN\\
+VRAM & 16.3 GB @ 32k & 5.9 GB flat & \WIN\\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+{\color{teal}\textbf{FORGETTING \& SAFETY}}\\[3pt]
+\begin{tabular}{L{4.4cm} L{3.5cm} l l}
+\toprule
+\textbf{Benchmark} & \textbf{vs} & \textbf{Result} & \textbf{Verdict}\\
+\midrule
+Exact deletion & RAG/prompt can't & delete$\to$0.0, keep 1.0, no residue & \WIN\\
+Confabulation & vanilla 0/4 & 7/8 $\to$ 0/8 (abstention) & \WIN\\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+{\color{teal}\textbf{CAPABILITY \& RIGOR}}\\[3pt]
+\begin{tabular}{L{4.4cm} L{3.5cm} l l}
+\toprule
+\textbf{Benchmark} & \textbf{vs} & \textbf{Result} & \textbf{Verdict}\\
+\midrule
+Does it get dumb w/ more memory? & base ppl 8.5 & +0.06--0.18 NLL, flat in N & \MILD\\
+Coding & same model & 12/12 = 12/12 (no gain) & \NEU\\
+Math backbone & linear $R^2$=0.003 & bilinear $R^2$=1.0 (err 8e$-$10) & \WIN\\
+Reliability (crash resume) & --- & bitwise-exact & \WIN\\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+{\color{teal}\textbf{VS ALTERNATIVES}}\\[3pt]
+\begin{tabular}{L{4.4cm} L{3.5cm} l l}
+\toprule
+\textbf{Benchmark} & \textbf{vs} & \textbf{Result} & \textbf{Verdict}\\
+\midrule
+vs RAG --- recall & our RAG 0.66 & 0.96 & \WIN\\
+vs RAG --- time reasoning & RAG 1.00 & $\sim$0.40 & \LOSS\\
+vs RAG --- cost & $\sim$100 tok + vector DB & 6 tok, no DB & \WIN\\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+{\color{teal}\textbf{THE HONEST LOSSES}} {\color{neu}(state these before they're asked)}\\[3pt]
+\begin{tabular}{L{4.4cm} L{3.5cm} l l}
+\toprule
+\textbf{Benchmark} & \textbf{vs} & \textbf{Result} & \textbf{Verdict}\\
+\midrule
+Prompt-injection resistance & vanilla 2/5 leak & 3/5 leak (small n) & \LOSS\\
+E2 bank --- time gate & --- & $\delta$ $-0.39$ (wrong-signed) & \LOSS\\
+\bottomrule
+\end{tabular}
+
+\vspace{8pt}\hrule\vspace{6pt}
+
+{\color{teal}\textbf{WHERE IT STANDS (19 Aug)}}
+\begin{itemize}[leftmargin=1.3em,itemsep=1pt,topsep=2pt]
+  \item \textbf{Solid \& measured:} memory-in-weights, exact forgetting, 407$\times$ cost, flat VRAM,
+        abstention safety, verified math, bitwise resume. Model: Qwen2.5-3B-Instruct.
+  \item \textbf{Time signal:} +0.092 across 3 seeds is real vs a provable-zero control. \textbf{Today}
+        the memory-order idea (each memory tagged with its arrival order next to the clock) took the
+        margin to \textbf{+0.625 on seed 0 --- $\sim$4$\times$ stronger.} Replication (seeds 1,2) and the
+        clock-vs-order control are running now.
+  \item \textbf{The one frontier:} the effect strengthens the swing but doesn't yet reliably \emph{flip}
+        the answer (prefers-new 0.24$\to$0.28). A temporal-margin loss that forces the swing across zero
+        is training now; that is the shot at the flip.
+\end{itemize}
+
+{\color{teal}\textbf{PALM PLAN}}
+\begin{itemize}[leftmargin=1.3em,itemsep=1pt,topsep=2pt]
+  \item Target PALM @ NeurIPS 2026, \textbf{deadline 24 Aug 11:59pm AoE}. Non-archival, explicitly
+        welcomes negative results and work-in-progress --- our honest profile is an asset, not a risk.
+        Near-perfect topic fit (memory, forgetting, temporal eval, safety).
+  \item \textbf{To submit:} cut the paper to 9 pages (proofs to appendix) and anonymize fully for
+        double-blind (author block, links, acknowledgments).
+  \item \textbf{Reference [1] (Chronometric Injection, paper 1):} cite as \emph{manuscript in progress}
+        per Amir --- the arXiv hold is out of our hands (2 weeks to 2 months), so we do not wait on it.
+\end{itemize}
+
+\vspace{4pt}
+{\color{neu}\small Figures measured unless marked \textit{(today)} / running. Full draft and the live
+scorecard available on request.}
+
+\end{document}

@@ -1,0 +1,643 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\title{Work Order: Improve Temporal-Validity Results and Produce Final Multi-Seed Numbers}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section{Objective}
+
+You are the ML research engineer responsible for improving the temporal-validity experiments for the Engram Injection paper.
+
+Your objective is to produce the strongest reproducible temporal-validity result possible without cherry-picking seeds or tuning on the final test set.
+
+The target phenomenon is:
+
+\begin{quote}
+When a stored fact is superseded by a newer value, changing only the model's runtime clock should consistently move probability mass from the old value toward the new value.
+\end{quote}
+
+The primary metric is
+
+\[
+m(\tau)
+=
+\log p(\mathrm{new}\mid q,\chi(\tau))
+-
+\log p(\mathrm{old}\mid q,\chi(\tau)),
+\]
+
+with
+
+\[
+\delta
+=
+m(\tau_{\mathrm{after}})
+-
+m(\tau_{\mathrm{before}}).
+\]
+
+Larger positive $\delta$ is better.
+
+The existing result is approximately:
+
+\begin{itemize}
+    \item boundary-balanced training: mean $\delta \approx +0.092$ across 3 seeds;
+    \item individual seeds approximately $+0.126$, $+0.069$, and $+0.081$;
+    \item current-value accuracy approximately $0.40$;
+    \item window-sampled training is unstable;
+    \item no-clock intervention gives $\delta=0$.
+\end{itemize}
+
+The goal is not merely to increase the number of seeds. The goal is to improve:
+
+\begin{enumerate}
+    \item mean $\delta$;
+    \item consistency across seeds;
+    \item current-value accuracy;
+    \item probability of selecting the correct old value before the transition;
+    \item probability of selecting the correct new value after the transition;
+    \item robustness across a larger number of update pairs.
+\end{enumerate}
+
+\section{Phase 1: Reproduce the Existing Result}
+
+First reproduce the current boundary-balanced configuration exactly.
+
+Run seeds:
+
+\[
+0,1,2.
+\]
+
+Verify that the resulting $\delta$, recall, and current-value accuracy approximately match the existing results.
+
+Do not begin optimization until reproduction succeeds.
+
+Save the exact:
+
+\begin{itemize}
+    \item Git commit;
+    \item base model;
+    \item tokenizer;
+    \item LoRA configuration;
+    \item FiLM/chronometric configuration;
+    \item optimizer;
+    \item scheduler;
+    \item learning rate;
+    \item batch size;
+    \item gradient accumulation;
+    \item number of training steps;
+    \item update-pair dataset;
+    \item query-time sampler;
+    \item random-seed implementation;
+    \item evaluation code.
+\end{itemize}
+
+\section{Phase 2: Diagnose Why Current-Value Accuracy Is Only 0.40}
+
+Before changing the architecture, determine where the failure occurs.
+
+For every update pair, evaluate the model at a dense sequence of times around the supersession boundary.
+
+If the transition occurs at $t_s$, evaluate:
+
+\[
+t_s-
+\{30d,14d,7d,3d,1d,12h,1h\}
+\]
+
+and
+
+\[
+t_s+
+\{1h,12h,1d,3d,7d,14d,30d\}.
+\]
+
+Plot
+
+\[
+m(\tau)
+\]
+
+against relative time
+
+\[
+\tau-t_s.
+\]
+
+Determine whether the model:
+
+\begin{itemize}
+    \item learns the correct direction but insufficient magnitude;
+    \item learns a boundary shifted away from the true transition;
+    \item retains a strong old-value prior after the transition;
+    \item becomes biased toward the new value everywhere;
+    \item uses time globally but fails to bind time to individual facts;
+    \item exhibits large variation between update pairs.
+\end{itemize}
+
+Use this diagnostic to determine the subsequent optimization strategy.
+
+\section{Phase 3: Strengthen Boundary Supervision}
+
+The current result suggests that the temporal signal becomes reliably useful when training examples force the model to resolve the update boundary.
+
+Test stronger boundary-focused sampling.
+
+\subsection{B1: Current Boundary-Balanced Baseline}
+
+Use:
+
+\begin{itemize}
+    \item 50\% before the boundary;
+    \item 50\% after the boundary;
+    \item existing query-time sampler.
+\end{itemize}
+
+\subsection{B2: Boundary-Dense Sampling}
+
+Allocate approximately:
+
+\begin{itemize}
+    \item 40\% of samples within $\pm 1$ day;
+    \item 30\% within $\pm 7$ days;
+    \item 20\% within $\pm 30$ days;
+    \item 10\% long-range.
+\end{itemize}
+
+Balance samples equally before and after the transition.
+
+\subsection{B3: Log-Distance Boundary Sampling}
+
+Sample relative distance from the transition approximately log-uniformly:
+
+\[
+|\tau-t_s|
+\in
+[1\text{ minute},90\text{ days}],
+\]
+
+while explicitly balancing the sign of $\tau-t_s$.
+
+\subsection{B4: Mixed Local/Global Sampling}
+
+Use approximately:
+
+\begin{itemize}
+    \item 60\% boundary-focused examples;
+    \item 40\% ordinary temporal examples.
+\end{itemize}
+
+This prevents the model from learning only a narrow transition detector.
+
+Compare all curricula on a development set only.
+
+The principal question is:
+
+\begin{quote}
+Which sampling distribution produces the strongest and most consistent monotonic old-to-new transition around the correct boundary?
+\end{quote}
+
+\section{Phase 4: Increase Temporal Contrast During Training}
+
+For every superseded fact, train paired examples whenever possible.
+
+For the same question $q_i$, construct:
+
+\[
+(q_i,\tau_{\mathrm{before}},y_{\mathrm{old}})
+\]
+
+and
+
+\[
+(q_i,\tau_{\mathrm{after}},y_{\mathrm{new}}).
+\]
+
+Present both examples within the same optimizer accumulation window whenever practical.
+
+The model should repeatedly encounter the same semantic query under different clock states.
+
+This is important because it prevents lexical variation from providing an easier shortcut than the clock.
+
+Test whether paired temporal batches improve both $\delta$ and current-value accuracy.
+
+\section{Phase 5: Test an Explicit Temporal Margin Objective}
+
+The baseline answer-token cross-entropy must remain present.
+
+In addition, evaluate a supplementary temporal ranking loss on superseded facts.
+
+For an update pair, encourage:
+
+\[
+m(\tau_{\mathrm{before}})<0
+\]
+
+and
+
+\[
+m(\tau_{\mathrm{after}})>0.
+\]
+
+One possible auxiliary objective is
+
+\[
+\mathcal{L}_{\mathrm{temporal}}
+=
+\max(0,\mu + m(\tau_{\mathrm{before}}))
++
+\max(0,\mu - m(\tau_{\mathrm{after}})),
+\]
+
+where $\mu>0$ is a margin.
+
+Alternatively, optimize the clock shift directly:
+
+\[
+\mathcal{L}_{\mathrm{shift}}
+=
+\max(0,\mu-\delta).
+\]
+
+Use
+
+\[
+\mathcal{L}
+=
+\mathcal{L}_{\mathrm{NLL}}
++
+\lambda\mathcal{L}_{\mathrm{temporal}}.
+\]
+
+Search a small development-only grid over
+
+\[
+\lambda
+\in
+\{0.05,0.1,0.25,0.5\}.
+\]
+
+Do not assume the auxiliary objective will help.
+
+Compare it directly against ordinary answer-token NLL.
+
+If it improves $\delta$ while substantially damaging factual recall, reject it.
+
+\section{Phase 6: Tune Optimization for the Shared Memory}
+
+Test whether the temporal effect is optimization-limited.
+
+Every candidate configuration must be evaluated using at least three development seeds.
+
+\subsection{Learning Rate}
+
+Test approximately:
+
+\[
+0.5\times,\quad 1\times,\quad 2\times
+\]
+
+the current learning rate.
+
+\subsection{Training Duration}
+
+Test:
+
+\[
+1\times,\quad 1.5\times,\quad 2\times
+\]
+
+the current optimization budget.
+
+\subsection{Gradient Accumulation}
+
+Compare the current effective batch size against at least one larger effective batch.
+
+\subsection{LoRA Capacity}
+
+If rank 8 is currently used, test:
+
+\[
+r\in\{8,16,32\}
+\]
+
+if memory and compute allow.
+
+\subsection{Temporal Projector Capacity}
+
+Test whether modestly increasing the capacity of the chronometric FiLM projectors improves clock interaction without modifying the frozen backbone.
+
+\subsection{FiLM Gate Dynamics}
+
+Inspect whether zero-initialized FiLM gates:
+
+\begin{itemize}
+    \item remain too small;
+    \item grow normally;
+    \item saturate;
+    \item vary systematically across layers.
+\end{itemize}
+
+Rank configurations primarily by:
+
+\begin{enumerate}
+    \item mean $\delta$;
+    \item current-value accuracy;
+    \item consistency across development seeds;
+    \item factual recall.
+\end{enumerate}
+
+Do not select a configuration because of one exceptional seed.
+
+\section{Phase 7: Reduce Stale-Value Primacy Bias}
+
+The existing system appears biased toward the original value.
+
+Explicitly measure whether this arises from:
+
+\begin{itemize}
+    \item greater training exposure for the old value;
+    \item ordering of old/new examples;
+    \item unequal optimizer exposure;
+    \item asymmetric temporal distance from the transition;
+    \item different answer-token frequencies.
+\end{itemize}
+
+For each supersession pair, match:
+
+\begin{itemize}
+    \item number of old-target episodes;
+    \item number of new-target episodes;
+    \item question templates;
+    \item optimizer participation;
+    \item temporal-distance distributions.
+\end{itemize}
+
+Randomize presentation order.
+
+If the old value was learned before the new value in a staged training process, test whether jointly training the entire temporal history reduces primacy.
+
+Do not simply oversample the new value until test accuracy improves. The objective is to learn the temporal boundary rather than introduce a global recency bias.
+
+\section{Phase 8: Test Fact-Specific Temporal Binding}
+
+Once $\delta$ improves, determine whether the model learned the intended fact--time relationship.
+
+Run the following controls.
+
+\subsection{Correct Timestamps}
+
+Normal training and evaluation condition.
+
+\subsection{Shuffled Timestamps}
+
+Randomly permute update boundaries between facts while preserving as much of the remaining training and evaluation structure as possible.
+
+\subsection{Constant Clock}
+
+Remove meaningful runtime clock variation by holding the clock fixed.
+
+\subsection{No Clock}
+
+Zero the chronometric input channel.
+
+The desired pattern is
+
+\[
+\delta_{\mathrm{correct}}
+\gg
+\delta_{\mathrm{shuffled}}
+\approx
+\delta_{\mathrm{constant}}
+\approx
+0.
+\]
+
+If shuffled timestamps preserve most of the effect, investigate global temporal shortcuts before claiming fact-specific temporal binding.
+
+\section{Phase 9: Select the Final Configuration}
+
+Use only development data and development seeds to choose the final configuration.
+
+Selection criteria should prioritize:
+
+\begin{enumerate}
+    \item positive mean $\delta$;
+    \item low seed-to-seed variance;
+    \item high current-value accuracy;
+    \item correct old-value behavior before the transition;
+    \item correct new-value behavior after the transition;
+    \item preservation of ordinary stored-fact recall;
+    \item failure of shuffled, constant-clock, and no-clock controls.
+\end{enumerate}
+
+Once selected, freeze the configuration permanently.
+
+Do not alter it after inspecting the final evaluation seeds.
+
+\section{Phase 10: Final 10-Seed Evaluation}
+
+Run the frozen configuration on:
+
+\[
+\mathrm{seed}\in\{0,1,\ldots,9\}.
+\]
+
+Also run the principal comparison curricula using the same seeds:
+
+\begin{itemize}
+    \item supersession-blind;
+    \item window-sampled supersession-aware;
+    \item final boundary-resolved configuration.
+\end{itemize}
+
+For every seed report:
+
+\begin{itemize}
+    \item $\delta_s$;
+    \item current-value accuracy;
+    \item stored-fact recall;
+    \item old-value accuracy before the boundary;
+    \item new-value accuracy after the boundary.
+\end{itemize}
+
+Report
+
+\[
+\bar{\delta}
+=
+\frac{1}{10}
+\sum_{s=0}^{9}
+\delta_s,
+\]
+
+along with:
+
+\begin{itemize}
+    \item seed standard deviation;
+    \item median;
+    \item interquartile range;
+    \item minimum and maximum;
+    \item number of positive seeds.
+\end{itemize}
+
+The ideal outcome is not merely a larger mean.
+
+The strongest result would qualitatively show:
+
+\begin{itemize}
+    \item boundary-resolved training is consistently positive across nearly all seeds;
+    \item window-sampled training is substantially weaker or unstable;
+    \item supersession-blind training is near zero;
+    \item no-clock is zero;
+    \item shuffled-time is greatly reduced;
+    \item current-value accuracy substantially exceeds the existing 0.40.
+\end{itemize}
+
+\section{Phase 11: Increase Evaluation Scale}
+
+After the final configuration is frozen, increase the update benchmark from 25 pairs to approximately 100 or more.
+
+Do not tune on these new final examples.
+
+Evaluate whether the stronger result survives increased task diversity.
+
+If computationally practical, run at least five independent training seeds on the expanded benchmark.
+
+The purpose is to demonstrate that the result is not peculiar to the original 25 supersession pairs.
+
+\section{Required Outputs}
+
+\subsection{Configuration Comparison}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Configuration &
+Seeds &
+Recall &
+Mean $\delta$ &
+Seed SD &
+Current-value accuracy \\
+\midrule
+Baseline & & & & & \\
+Candidate 1 & & & & & \\
+Candidate 2 & & & & & \\
+Final & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Final Curriculum Comparison}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Curriculum &
+Seeds &
+Mean $\delta$ &
+Median &
+Seed SD &
+Positive seeds &
+Current-value accuracy \\
+\midrule
+Supersession-blind & & & & & & \\
+Window-sampled & & & & & & \\
+Boundary-resolved & & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Temporal-Binding Controls}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Condition &
+Mean $\delta$ &
+Current-value accuracy &
+Interpretation \\
+\midrule
+Correct time & & & \\
+Shuffled time & & & \\
+Constant clock & & & \\
+No clock & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Boundary Plot}
+
+Plot mean
+
+\[
+m(\tau)
+\]
+
+against
+
+\[
+\tau-t_s
+\]
+
+with uncertainty across update pairs and independently trained models.
+
+The ideal curve should visibly cross from old-value preference to new-value preference close to the true supersession boundary.
+
+\section{Optimization Priority}
+
+If compute is limited, execute experiments in this order:
+
+\begin{enumerate}
+    \item reproduce the current result;
+    \item improve boundary sampling;
+    \item use paired before/after temporal batches;
+    \item diagnose and remove old-value exposure imbalance;
+    \item test a small temporal-margin-loss sweep;
+    \item tune learning rate and training duration;
+    \item test LoRA/projector capacity only if necessary;
+    \item select the best configuration using multiple development seeds;
+    \item freeze it;
+    \item run the 10-seed final comparison;
+    \item run shuffled-time and constant-clock controls;
+    \item expand from 25 to approximately 100 update pairs.
+\end{enumerate}
+
+\section{Success Criterion}
+
+Do not optimize for a lucky seed.
+
+Optimize for a result where the entire distribution moves.
+
+The target is a frozen training configuration for which:
+
+\begin{itemize}
+    \item $\delta$ is positive for nearly every independently trained model;
+    \item mean $\delta$ is materially larger than the current $+0.092$;
+    \item current-value accuracy improves substantially beyond $0.40$;
+    \item the old value dominates before the true update boundary;
+    \item the new value dominates after the boundary;
+    \item shuffled timestamps substantially weaken the effect;
+    \item removing meaningful clock variation eliminates the effect;
+    \item factual recall remains strong.
+\end{itemize}
+
+The scientific objective is to demonstrate that temporal validity can be learned robustly as a state-transition decision conditioned on the runtime clock, rather than to manufacture a larger headline number.
+
+\end{document}

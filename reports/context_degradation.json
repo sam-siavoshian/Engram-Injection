@@ -1,0 +1,28 @@
+{
+  "curve": [
+    {
+      "filler_tokens": 0,
+      "prompt_tokens": 48,
+      "pass_at_1": 1.0,
+      "passed": 12
+    },
+    {
+      "filler_tokens": 4000,
+      "prompt_tokens": 4054,
+      "pass_at_1": 0.833,
+      "passed": 10
+    },
+    {
+      "filler_tokens": 12000,
+      "prompt_tokens": 12055,
+      "pass_at_1": 0.833,
+      "passed": 10
+    },
+    {
+      "filler_tokens": 24000,
+      "prompt_tokens": 24055,
+      "pass_at_1": 0.833,
+      "passed": 10
+    }
+  ]
+}

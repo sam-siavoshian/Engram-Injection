@@ -1,0 +1,20 @@
+{
+  "steps": 1200,
+  "curriculum": "supersession-aware",
+  "A1_delta": 0.0,
+  "seeds": [
+    {
+      "seed": 2,
+      "recall": 0.786,
+      "mean_delta": 0.0812,
+      "ci95": [
+        0.0162,
+        0.1591
+      ],
+      "p_gt0": 0.9928,
+      "prefers_old_before": 0.76,
+      "prefers_new_after": 0.28
+    }
+  ],
+  "mean_delta_across_seeds": 0.0812
+}
