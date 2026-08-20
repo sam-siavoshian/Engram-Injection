@@ -18,24 +18,46 @@ All on **Qwen2.5-3B-Instruct**, synthetic PersonaFacts data.
 - [ ] Ref [1] (Chronometric Injection / paper 1): cite as **manuscript in progress** (per Amir; arXiv hold is out of our hands).
 - [ ] 200-word abstract, lead with deletion + cost + the flip.
 
-## 2. Standard benchmarks to BEAT (the real-world legs)
-The gap to NeurIPS-main is empirical breadth: real, standard benchmarks + published-method comparisons, not our own synthetic setup. Target list (SOTA numbers being researched, will fill in):
+## 2. Standard benchmarks to BEAT (researched, prioritized)
+The gap to NeurIPS-main is empirical breadth: real standard benchmarks + published-method
+comparisons, not our own synthetic PersonaFacts. Ranked shortlist:
 
-### A. Long-term / interactive memory (the primary category)
-- [ ] **LongMemEval** (Wu et al., ICLR 2025, arXiv 2410.10813) — long-term interactive memory, INCLUDES knowledge updates. **Most important; a reviewer will ask for this.** Each session = an engram keyed by its timestamp.
-- [ ] **LoCoMo** (Maharana et al., ACL 2024, arXiv 2402.17753) — very long-term conversational memory. Comparability anchor.
-- [ ] PersonaMem / others — TBD from research.
+1. **LongMemEval** (ICLR 2025, arXiv 2410.10813) — **MOST IMPORTANT, a reviewer will ask by name.**
+   The assistant-memory standard, with native **knowledge-update** AND **temporal-reasoning** subsets
+   (= our claims 2+3 in one dataset). Metric: QA accuracy, GPT-4o judge. Beat: long-context GPT-4o
+   ~60–64%; position vs memory systems EverMemOS ~83%, Zep ~71%. Work: MEDIUM (~1–2 wk: build the
+   weight-injection harness + wire an LLM judge). Caveat: built for in-context memory; injecting the
+   haystack into weights is a fair adaptation but document it.
+   - [ ] Run LongMemEval-S (~115K tok / 50 sessions), report the knowledge-update + temporal subsets.
 
-### B. Temporal reasoning / knowledge-updating-over-time
-- [ ] **Test of Time** and/or TempReason / TimeQA / TemporalWiki — the "which value is current at time T" case. TBD which is standard + runnable.
+2. **TOFU** (COLM 2024, arXiv 2401.06121) — the credible backbone for the **deletion** claim (4).
+   Metric: Forget-Quality (KS-test vs a retain-only model) × Model-Utility. Beat: GA / NPO baselines
+   (OpenUnlearning harness). Work: MEDIUM (~1 wk). Nothing else makes "exact deletion" believable to a
+   reviewer.
+   - [ ] Port unlearning baselines + the retain-model KS test; run forget-1/5/10%.
 
-### C. Machine unlearning (for the exact-deletion claim)
-- [ ] **TOFU / MUSE** or the model-editing benchmarks (CounterFact, MQuAKE) — to make the forgetting claim standard, not just our synthetic demo.
+3. **TAQA "Set the Clock"** (ACL 2024, arXiv 2402.16797) + **TimeQA** (NeurIPS 2021, arXiv 2108.06314)
+   — clean, on-target **temporal validity** (current value at time T) on REAL world facts. Metric:
+   accuracy-by-year / EM, exact-match, **no judge needed**. Work: **EASY (a few days, public data).**
+   Add **TDBench** (arXiv 2508.02045) for the 2026 "time-accuracy" metric if time allows.
+   - [ ] **← This is the one cheap enough to attempt BEFORE PALM.** Inject TAQA time-scoped facts as
+     engrams, eval current-value at target years.
 
-### D. Efficiency comparison
-- [ ] Report the cost win against the **Cartridges** protocol (38.6× memory, 26.4× throughput vs in-context) as the published bar.
+4. **Cost story via the Cartridges protocol** (arXiv 2506.06266) — table-stakes for claim 5. Report
+   accuracy at matched quality vs full-context and vs RAG, + peak KV memory / throughput /
+   tokens-per-query. Work: EASY–MEDIUM (instrument our own runs; folds into the LongMemEval run).
+   - [ ] Accuracy-vs-token-budget curve vs in-context and RAG-at-matched-retrieval.
 
-**Rule (Sam):** if there's a standard benchmark, we run it and we beat it. If any lands before PALM, add it to the submission.
+5. **(depth) CounterFact locality + MQuAKE-T** (arXiv 2202.05262 / 2305.14795) — reframe supersession
+   in the model-editing community's metrics (edit-success + locality + temporal ripple), pre-empts the
+   "is this just knowledge editing?" reviewer. Work: EASY–MEDIUM via EasyEdit.
+
+**Honest cuts (do NOT target):** WMDP (wrong deletion semantics); LoCoMo (noisy, contested numbers,
+only 10 conversations) = weak secondary; Test-of-Time / TempReason test temporal *reasoning* not
+value-validity = related-work only.
+
+**Rule (Sam):** if there's a standard benchmark, we run it and we beat it. **TAQA is the one to try
+before PALM; the rest are the NeurIPS push.**
 
 ## 3. NeurIPS/ICLR-main roadmap (after PALM, ~2–4 weeks)
 - [ ] Run the winner (order + margin) on a **7B** and one **other model family** — show it generalizes beyond 3B.
