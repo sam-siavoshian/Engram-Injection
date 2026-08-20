@@ -6,13 +6,15 @@ cd ~/Desktop/saam-engram || exit 1
 PY=~/Desktop/Time-Model-repo/.venv/bin/python
 
 # pattern matches only the actual python jobs, never this shell (cmdline is "bash scripts/bench_queue.sh")
-nrun(){ pgrep -fc "scripts/(taqa_run|templama_run)\.py" 2>/dev/null || echo 0; }
+nrun(){ pgrep -fc "scripts/(taqa_run|templama_run|counterfact_run)\.py" 2>/dev/null || echo 0; }
 
 QUEUE=(
   "templama_run.py --arm E1-ord-margin --n 300 --steps 1500 --split val --seed 0"   # temporal #2, full scale on GB10
+  "counterfact_run.py --arm E1-ord-margin --n 300 --hold 300 --steps 1500 --seed 0" # supersession + locality (model-editing metrics)
   "taqa_run.py --arm E1-ord-margin --n 150 --steps 1500 --seed 1"                    # TAQA 2nd seed
   "templama_run.py --arm E1-ord-margin --n 300 --steps 1500 --split val --seed 1"    # TempLAMA 2nd seed
-  "templama_run.py --arm E1 --n 300 --steps 1500 --split val --seed 0"               # ablation: no order/margin (time-only)
+  "counterfact_run.py --arm E1 --n 300 --hold 300 --steps 1500 --seed 0"             # CounterFact time-only ablation
+  "templama_run.py --arm E1 --n 300 --steps 1500 --split val --seed 0"               # TempLAMA time-only ablation
 )
 echo "[$(date +%H:%M)] BENCH QUEUE START, ${#QUEUE[@]} jobs; waiting for any in-flight benchmark"
 i=0
