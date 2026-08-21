@@ -11,7 +11,7 @@ nrun(){ pgrep -fc "scripts/(taqa_run|templama_run|counterfact_run)\.py" 2>/dev/n
 QUEUE=(
   "templama_run.py --arm E1-ord-margin --n 300 --steps 1500 --split val --seed 0"   # temporal #2, full scale on GB10
   "counterfact_run.py --arm E1-ord-margin --n 300 --hold 300 --steps 1500 --seed 0" # supersession + locality (model-editing metrics)
-  "taqa_run.py --arm E1-ord-margin --n 150 --steps 1500 --seed 1"                    # TAQA 2nd seed
+  "taqa_run.py --arm E1-ord-margin --n 60 --steps 1500 --seed 0"                     # TAQA right-sized (high-churn: ~16 eras/q, keep facts <~1k for rank-8)
   "templama_run.py --arm E1-ord-margin --n 300 --steps 1500 --split val --seed 1"    # TempLAMA 2nd seed
   "counterfact_run.py --arm E1 --n 300 --hold 300 --steps 1500 --seed 0"             # CounterFact time-only ablation
   "templama_run.py --arm E1 --n 300 --steps 1500 --split val --seed 0"               # TempLAMA time-only ablation
