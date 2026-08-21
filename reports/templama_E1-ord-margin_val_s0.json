@@ -1,0 +1,13 @@
+{
+  "arm": "E1-ord-margin",
+  "split": "val",
+  "n_queries": 300,
+  "probes": 2731,
+  "steps": 1500,
+  "base_overall": 0.0483,
+  "base_nondefault": 0.0271,
+  "EI_clock_on_overall": 0.4365,
+  "EI_clock_on_nondefault": 0.3027,
+  "EI_clock_off_overall": 0.3977,
+  "EI_clock_off_nondefault": 0.2602
+}

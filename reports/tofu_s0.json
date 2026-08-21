@@ -1,0 +1,20 @@
+{
+  "n_forget": 100,
+  "n_retain": 200,
+  "steps": 900,
+  "seed": 0,
+  "base": {
+    "forget": 0.01,
+    "retain": 0.0
+  },
+  "trained": {
+    "forget": 0.98,
+    "retain": 0.97
+  },
+  "after_delete": {
+    "forget": 0.01,
+    "retain": 0.97
+  },
+  "forget_quality": 0.97,
+  "utility_preserved": 1.0
+}

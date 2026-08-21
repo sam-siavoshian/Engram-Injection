@@ -1,0 +1,25 @@
+{
+  "arm": "E1-ord-margin",
+  "n_inject": 300,
+  "n_hold": 300,
+  "steps": 1500,
+  "lora_rank": 8,
+  "base": {
+    "efficacy": 0.1267,
+    "pre_state": 0.8667,
+    "locality": 0.84,
+    "locality_fair": 0.84
+  },
+  "EI_clock_on": {
+    "efficacy": 1.0,
+    "pre_state": 1.0,
+    "locality": 0.5967,
+    "locality_fair": 0.8167
+  },
+  "EI_clock_off": {
+    "efficacy": 0.0,
+    "pre_state": 1.0,
+    "locality": 0.8267,
+    "locality_fair": 0.8267
+  }
+}
