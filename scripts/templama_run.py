@@ -48,6 +48,21 @@ def _canon(ans_obj):
     return canon, {_norm(a) for a in aliases if a}
 
 
+def _to_prompt(q):
+    """Turn a TempLAMA cloze into a prompt whose blank lands at the END (answer appended there).
+    ~25% of queries put _X_ at the start ("_X_ is the head of X."); reformat those to "The head of X is"."""
+    q = q.strip()
+    head = q.split("_X_")[0].strip()
+    if head:                                     # blank at end: "X plays for _X_." -> "X plays for"
+        return head
+    body = q[q.index("_X_") + 3:].strip()        # blank at start: "is the head of the government of Iran."
+    if body.startswith("is "):
+        rest = body[3:].rstrip(". ").strip()     # "the head of the government of Iran"
+        if rest:
+            return rest[:1].upper() + rest[1:] + " is"
+    return ""                                     # skip anything we cannot cleanly reformat
+
+
 def load_templama(n, seed, split):
     p = hf_hub_download("Yova/templama", f"{split}_with_aliases.json", repo_type="dataset")
     rows = [json.loads(l) for l in open(p)]
@@ -73,7 +88,9 @@ def load_templama(n, seed, split):
             continue
         # default = most-frequent value across years = what a static (clockless) model would say
         default = _norm(Counter(v[0] for v in byyear.values()).most_common(1)[0][0])
-        prompt = q.split("_X_")[0].rstrip()           # "Gianluigi Buffon plays for"
+        prompt = _to_prompt(q)                         # blank must land at the END of the prompt
+        if not prompt:
+            continue
         chains.append({"q": prompt, "byyear": byyear, "years": years, "default": default})
     random.Random(seed).shuffle(chains)
     return chains[:n]
