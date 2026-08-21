@@ -73,8 +73,22 @@ the dominant value and the clock barely gates it. **This is the weakest result**
 Contrast: CounterFact clock-off -> 0.0, synthetic flip 0.79 vs freeze 0.44. The clock gates strongly
 where trained directly; TempLAMA is where it does not.
 
-## 8. TAQA (temporal validity, ACL 2024) — RUNNING
-Right-sized n=60. No numbers yet.
+## 8. TAQA (temporal validity, ACL 2024) — INJECTION WORKS, CLOCK WEAK (confirms TempLAMA)
+
+| n=60 | base | EI clock-ON | EI clock-OFF |
+|---|---|---|---|
+| current-value accuracy | 0.003 | 0.205 | 0.154 |
+
+Injection lifts base ~0 -> 0.20 (facts learned), clock adds +0.05. Same story as TempLAMA on a
+second, independent real temporal benchmark: the temporal gating is weak on real multi-value facts.
+Absolute accuracy is low because TAQA is very high-churn (~16 values/question) for a rank-8 adapter.
+
+## SUMMARY — where the clock gates strongly vs weakly
+STRONG (clock trained directly on the transition): CounterFact efficacy 1.0, clock-off 0.0;
+synthetic flip 0.79 vs freeze 0.44. STRONG deletion: TOFU forget-quality 0.97, utility 1.0.
+WEAK (real multi-value temporal facts, clock not the dominant signal): TempLAMA +0.04, TAQA +0.05.
+Honest framing: the mechanism proves out on supersession + deletion; temporal-validity on real
+slow-changing facts is the open limitation.
 
 ## KEY HONEST FINDING — the margin loss is the driver, not the order tag
 Order-alone (E1-ord) = 0.30 (does nothing). Margin-alone (E1-margin) = 0.82. Order+margin = 0.79.
