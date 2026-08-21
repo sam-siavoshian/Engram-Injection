@@ -28,7 +28,8 @@ run_model(){   # $1=model  $2=tag
 echo "[$(date +%H:%M)] EXTRA: waiting for the main 3B/7B/14B queue to finish"
 while [ "$(nrun)" -ge 1 ]; do sleep 60; done
 
-wait_dl logs/dl_32b.log   && run_model Qwen/Qwen2.5-32B-Instruct 32B
-wait_dl logs/dl_llama.log && run_model NousResearch/Meta-Llama-3.1-8B-Instruct llama8b
+# weights come from ModelScope (HF throttled); load from the local dirs ms_download.sh writes
+wait_dl logs/ms_32b.log   && run_model "$HOME/models/Qwen2.5-32B-Instruct" 32B
+wait_dl logs/ms_llama.log && run_model "$HOME/models/Meta-Llama-3.1-8B-Instruct" llama8b
 
 echo "[$(date +%H:%M)] EXTRA QUEUE DONE"
