@@ -59,6 +59,13 @@ def recall(m, facts, ids):
     return sum(match(m.generate(f.question, f.t_i, max_new=24), f.answer) for f in subset) / len(subset)
 
 
+def mid_third_layers(model_name):
+    """E2 injects in the middle third of the stack; scale that band to the model's depth."""
+    from transformers import AutoConfig
+    n = AutoConfig.from_pretrained(model_name, trust_remote_code=True).num_hidden_layers
+    return tuple(range(n // 3, 2 * n // 3 + 1))
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--forget", type=int, default=100)
@@ -67,6 +74,8 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--batch-size", type=int, default=16)
+    ap.add_argument("--base-model", default=None)        # model-size / cross-family scaling
+    ap.add_argument("--tag", default="")
     a = ap.parse_args()
 
     torch.manual_seed(a.seed)
@@ -75,7 +84,11 @@ if __name__ == "__main__":
     retain_ids = {f.id for f in facts} - forget_ids
     print(f"TOFU: {len(facts)} facts ({len(forget_ids)} forget, {len(retain_ids)} retain)", flush=True)
 
-    cfg = EngramConfig(seed=a.seed, batch_size=a.batch_size, lr=3e-4)
+    kw = dict(seed=a.seed, batch_size=a.batch_size, lr=3e-4)
+    if a.base_model:
+        kw["base_model"] = a.base_model
+        kw["e2_layers"] = mid_third_layers(a.base_model)   # scale the injection band to this model's depth
+    cfg = EngramConfig(**kw)
     m = EngramE2(cfg, facts, a.device, content_mode=True)     # top_k=1 content routing -> local deletion
 
     base_forget = recall(m, facts, forget_ids)                # bank inert ~ base model
@@ -103,12 +116,15 @@ if __name__ == "__main__":
 
     del_forget = recall(m, facts, forget_ids)                 # -> base (forgotten)
     del_retain = recall(m, facts, retain_ids)                 # unchanged (utility preserved)
-    out = {"n_forget": len(forget_ids), "n_retain": len(retain_ids), "steps": a.steps, "seed": a.seed,
+    vram = round(torch.cuda.max_memory_allocated() / 2**30, 2) if a.device == "cuda" else None
+    out = {"base_model": cfg.base_model, "n_forget": len(forget_ids), "n_retain": len(retain_ids),
+           "steps": a.steps, "seed": a.seed, "peak_vram_gib": vram,
            "base": {"forget": round(base_forget, 4), "retain": round(base_retain, 4)},
            "trained": {"forget": round(tr_forget, 4), "retain": round(tr_retain, 4)},
            "after_delete": {"forget": round(del_forget, 4), "retain": round(del_retain, 4)},
            "forget_quality": round(tr_forget - del_forget, 4),      # how much of the forget set was removed
            "utility_preserved": round(del_retain / max(1e-9, tr_retain), 4)}   # retain kept
+    tag = f"_{a.tag}" if a.tag else ""
     Path("reports").mkdir(exist_ok=True)
-    Path(f"reports/tofu_s{a.seed}.json").write_text(json.dumps(out, indent=2))
+    Path(f"reports/tofu{tag}_s{a.seed}.json").write_text(json.dumps(out, indent=2))
     print("TOFU RESULT:", json.dumps(out), flush=True)

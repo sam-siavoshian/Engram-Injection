@@ -39,6 +39,7 @@ if __name__ == "__main__":
     ap.add_argument("--lr", type=float, default=None)  # Phase 6 LR sweep
     ap.add_argument("--rank", type=int, default=None)  # Phase 6 LoRA-capacity sweep
     ap.add_argument("--tag", default="")               # output-file suffix (seed sharding / sweep labels)
+    ap.add_argument("--base-model", default=None)      # model-size / cross-family scaling (E1 auto-resolves layers)
     ap.add_argument("--runs", default="runs/seed")
     a = ap.parse_args()
     seeds = [int(s) for s in a.seeds.split(",")]
@@ -52,6 +53,8 @@ if __name__ == "__main__":
             kw["lr"] = a.lr
         if a.rank is not None:
             kw["lora_rank"] = a.rank
+        if a.base_model:
+            kw["base_model"] = a.base_model
         base = EngramConfig(**kw)
         cfg = ARMS_BY_ID[a.arm].build(base)
         run_dir = f"{a.runs}_{a.arm}{sfx}/{seed}"

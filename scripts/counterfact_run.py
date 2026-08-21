@@ -113,6 +113,7 @@ if __name__ == "__main__":
     ap.add_argument("--batch-size", type=int, default=16)
     ap.add_argument("--rank", type=int, default=None)   # LoRA-capacity lever for locality
     ap.add_argument("--tag", default="")
+    ap.add_argument("--base-model", default=None)       # model-size / cross-family scaling
     a = ap.parse_args()
 
     torch.manual_seed(a.seed)
@@ -123,6 +124,8 @@ if __name__ == "__main__":
     kw = dict(seed=a.seed, batch_size=a.batch_size, lr=3e-4)
     if a.rank is not None:
         kw["lora_rank"] = a.rank
+    if a.base_model:
+        kw["base_model"] = a.base_model
     cfg = ARMS_BY_ID[a.arm].build(EngramConfig(**kw))
     model = EngramE1(cfg, a.device)
 
@@ -133,8 +136,9 @@ if __name__ == "__main__":
 
     eff, pre, loc, loc1 = evaluate(model, injected, held, use_chi=True)
     o_eff, o_pre, o_loc, o_loc1 = evaluate(model, injected, held, use_chi=False)   # trained, clock OFF (control)
-    out = {"arm": a.arm, "n_inject": len(injected), "n_hold": len(held), "steps": a.steps,
-           "lora_rank": cfg.lora_rank,
+    vram = round(torch.cuda.max_memory_allocated() / 2**30, 2) if a.device == "cuda" else None
+    out = {"arm": a.arm, "base_model": cfg.base_model, "n_inject": len(injected), "n_hold": len(held),
+           "steps": a.steps, "lora_rank": cfg.lora_rank, "peak_vram_gib": vram,
            "base": {"efficacy": b_eff, "pre_state": b_pre, "locality": b_loc, "locality_fair": b_loc1},
            "EI_clock_on": {"efficacy": eff, "pre_state": pre, "locality": loc, "locality_fair": loc1},
            "EI_clock_off": {"efficacy": o_eff, "pre_state": o_pre, "locality": o_loc, "locality_fair": o_loc1}}
