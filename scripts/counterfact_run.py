@@ -81,11 +81,12 @@ def train(model, items, steps, cfg, seed):
 
 
 @torch.no_grad()
-def gap(model, prompt, a, b, tau, use_chi):
-    """logP(a) - logP(b) at time tau, with the clock on/off."""
+def gap(model, prompt, a, b, tau, use_chi, version=None):
+    """logP(a) - logP(b) at time tau, with the clock on/off. version defaults to era(tau)."""
+    ver = era(tau) if version is None else version
     saved = model.cfg.chi_channel
     object.__setattr__(model.cfg, "chi_channel", use_chi)
-    d = model.answer_logprob(prompt, a, tau, version=era(tau)) - model.answer_logprob(prompt, b, tau, version=era(tau))
+    d = model.answer_logprob(prompt, a, tau, version=ver) - model.answer_logprob(prompt, b, tau, version=ver)
     object.__setattr__(model.cfg, "chi_channel", saved)
     return d
 
@@ -94,8 +95,11 @@ def gap(model, prompt, a, b, tau, use_chi):
 def evaluate(model, injected, held, use_chi):
     eff = np.mean([gap(model, it["prompt"], it["new"], it["old"], T_AFTER, use_chi) > 0 for it in injected])
     pre = np.mean([gap(model, it["prompt"], it["old"], it["new"], T_BEFORE, use_chi) > 0 for it in injected])
+    # strict locality: held-out queried at the post-update era (version 2) -- same query the base gets
     loc = np.mean([gap(model, it["prompt"], it["old"], it["new"], T_AFTER, use_chi) > 0 for it in held])
-    return round(float(eff), 4), round(float(pre), 4), round(float(loc), 4)
+    # fair locality: held-out facts were never updated, so query them at their natural era (version 1)
+    loc1 = np.mean([gap(model, it["prompt"], it["old"], it["new"], T_AFTER, use_chi, version=1) > 0 for it in held])
+    return round(float(eff), 4), round(float(pre), 4), round(float(loc), 4), round(float(loc1), 4)
 
 
 if __name__ == "__main__":
@@ -107,6 +111,8 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--batch-size", type=int, default=16)
+    ap.add_argument("--rank", type=int, default=None)   # LoRA-capacity lever for locality
+    ap.add_argument("--tag", default="")
     a = ap.parse_args()
 
     torch.manual_seed(a.seed)
@@ -114,20 +120,25 @@ if __name__ == "__main__":
     injected, held = load_counterfact(a.n, a.hold, a.seed)
     print(f"CounterFact: inject {len(injected)}, hold-out {len(held)} (locality)", flush=True)
 
-    cfg = ARMS_BY_ID[a.arm].build(EngramConfig(seed=a.seed, batch_size=a.batch_size, lr=3e-4))
+    kw = dict(seed=a.seed, batch_size=a.batch_size, lr=3e-4)
+    if a.rank is not None:
+        kw["lora_rank"] = a.rank
+    cfg = ARMS_BY_ID[a.arm].build(EngramConfig(**kw))
     model = EngramE1(cfg, a.device)
 
-    b_eff, b_pre, b_loc = evaluate(model, injected, held, use_chi=False)   # untrained base
-    print(f"BASE: efficacy={b_eff} pre_state={b_pre} locality={b_loc}", flush=True)
+    b_eff, b_pre, b_loc, b_loc1 = evaluate(model, injected, held, use_chi=False)   # untrained base
+    print(f"BASE: efficacy={b_eff} pre_state={b_pre} locality={b_loc} locality_fair={b_loc1}", flush=True)
 
     train(model, injected, a.steps, cfg, a.seed)
 
-    eff, pre, loc = evaluate(model, injected, held, use_chi=True)
-    o_eff, o_pre, o_loc = evaluate(model, injected, held, use_chi=False)   # trained, clock OFF (control)
+    eff, pre, loc, loc1 = evaluate(model, injected, held, use_chi=True)
+    o_eff, o_pre, o_loc, o_loc1 = evaluate(model, injected, held, use_chi=False)   # trained, clock OFF (control)
     out = {"arm": a.arm, "n_inject": len(injected), "n_hold": len(held), "steps": a.steps,
-           "base": {"efficacy": b_eff, "pre_state": b_pre, "locality": b_loc},
-           "EI_clock_on": {"efficacy": eff, "pre_state": pre, "locality": loc},
-           "EI_clock_off": {"efficacy": o_eff, "pre_state": o_pre, "locality": o_loc}}
+           "lora_rank": cfg.lora_rank,
+           "base": {"efficacy": b_eff, "pre_state": b_pre, "locality": b_loc, "locality_fair": b_loc1},
+           "EI_clock_on": {"efficacy": eff, "pre_state": pre, "locality": loc, "locality_fair": loc1},
+           "EI_clock_off": {"efficacy": o_eff, "pre_state": o_pre, "locality": o_loc, "locality_fair": o_loc1}}
+    tag = f"_{a.tag}" if a.tag else (f"_r{a.rank}" if a.rank else "")
     Path("reports").mkdir(exist_ok=True)
-    Path(f"reports/counterfact_{a.arm}_s{a.seed}.json").write_text(json.dumps(out, indent=2))
+    Path(f"reports/counterfact_{a.arm}{tag}_s{a.seed}.json").write_text(json.dumps(out, indent=2))
     print("COUNTERFACT RESULT:", json.dumps(out), flush=True)
