@@ -48,9 +48,33 @@ Efficacy 0.96–1.0 (comparable to published ROME/MEMIT ~0.99, not head-to-head)
 freezing the clock drops efficacy toward 0. Fair-locality ~0.80 (held-out facts queried at their
 own era). NOT beaten head-to-head — no ROME/MEMIT run on this model yet.
 
-## 6. Other standard benchmarks — PENDING
-- TempLAMA (real temporal): running on Mac mini (n=120) + Spark queue. No numbers yet.
-- TAQA (real temporal): queued (right-sized n=60). No numbers yet.
+## 6. TOFU (deletion / unlearning, COLM 2024) — STRONG
+
+| stage | forget-recall | retain-recall |
+|---|---|---|
+| base (bank inert) | 0.01 | 0.00 |
+| trained (injected) | 0.98 | 0.97 |
+| after deleting forget-set | **0.01** | **0.97** |
+
+Forget-quality **0.97**, utility-preserved **1.00**. Exact per-fact deletion: the forget set
+collapses to base while the retain set is untouched. No gradient-ascent residue, no utility hit.
+
+## 7. TempLAMA (temporal validity, TACL 2022) — INJECTION WORKS, CLOCK WEAK
+
+| run | base | EI clock-ON | EI clock-OFF |
+|---|---|---|---|
+| Spark n=300 (overall) | 0.05 | 0.44 | 0.40 |
+| Spark n=300 (non-default yrs) | 0.03 | 0.30 | 0.26 |
+| Mac mini n=120 (overall) | 0.04 | 0.45 | 0.43 |
+
+Injection lifts base ~0.04 -> ~0.44 (facts are learned), but the clock adds only ~+0.04
+(clock-off is nearly as high as clock-on). On slow multi-value real facts the model memorizes
+the dominant value and the clock barely gates it. **This is the weakest result** — honest limitation.
+Contrast: CounterFact clock-off -> 0.0, synthetic flip 0.79 vs freeze 0.44. The clock gates strongly
+where trained directly; TempLAMA is where it does not.
+
+## 8. TAQA (temporal validity, ACL 2024) — RUNNING
+Right-sized n=60. No numbers yet.
 
 ## KEY HONEST FINDING — the margin loss is the driver, not the order tag
 Order-alone (E1-ord) = 0.30 (does nothing). Margin-alone (E1-margin) = 0.82. Order+margin = 0.79.
