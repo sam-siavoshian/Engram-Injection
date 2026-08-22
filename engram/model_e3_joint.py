@@ -103,6 +103,20 @@ class JointEngramBank(nn.Module):
         self._g, self._p_sem_cache, self._p_time_cache = self.gate(e_q, tau)
         return self._g
 
+    def force(self, unit_idx):
+        """Oracle route (J7): one-hot gate on a single unit, bypassing the learned routing."""
+        g = torch.zeros(self.n_units, device=self.U.device)
+        if unit_idx is not None and bool(self.alive[unit_idx]):
+            g[unit_idx] = 1.0
+        self._g = g
+        return g
+
+    def unit_index(self, attr_id: int, ver_id: int) -> int:
+        for i in range(self.n_units):
+            if int(self.attr_id[i]) == attr_id and int(self.ver_id[i]) == ver_id:
+                return i
+        return -1
+
     # ---- deletion (J1) ----------------------------------------------------
     def _wipe(self, idx):
         with torch.no_grad():
