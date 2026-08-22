@@ -109,22 +109,30 @@ def joint_finetune(m, data, steps, seed):
 
 # ---- evaluation matrix -----------------------------------------------------
 @torch.no_grad()
-def evaluate(m, data, q_split="test", t_split="test", answer_em=True):
+def evaluate(m, data, q_split="test", t_split="test", answer_em=True, skip=None):
+    """Metrics over held-out (q, tau). skip: unit indices to exclude (deleted units are
+    auto-excluded via alive), so post-deletion this measures RETAINED accuracy."""
+    skip = skip or set()
     ex = data.examples(q_split, t_split)
     sem = temp = joint = ans = n = 0
     mass = 0.0
     for a, q, v, ansval, tau in ex:
         gu = m.bank.unit_index(a, v)
+        if gu < 0 or gu in skip or not bool(m.bank.alive[gu]):
+            continue
+        vidx = [i for i in range(m.bank.n_units)
+                if int(m.bank.attr_id[i]) == a and bool(m.bank.alive[i]) and i not in skip]
+        if not vidx:
+            continue
         g, p_sem, p_time = m.bank.gate(m._e_q(q), tau)
         sem += int(p_sem.argmax().item() == a)
-        # temporal top-1 conditioned on the gold attribute
-        vidx = [i for i in range(m.bank.n_units) if int(m.bank.attr_id[i]) == a and bool(m.bank.alive[i])]
-        temp += int(vidx[int(p_time[vidx].argmax())] == gu)
+        temp += int(vidx[int(p_time[vidx].argmax())] == gu)        # temporal top-1 given gold attribute
         joint += int(g.argmax().item() == gu)
         mass += float(g[gu])
         if answer_em:
             ans += int(_match(m.generate(q, tau), ansval.strip()))
         n += 1
+    n = max(1, n)
     return {"sem": round(sem / n, 4), "temporal": round(temp / n, 4), "joint": round(joint / n, 4),
             "answer_em": round(ans / n, 4) if answer_em else None, "gold_mass": round(mass / n, 4), "n": n}
 
@@ -150,25 +158,32 @@ def clock_shift(m, data):
 
 @torch.no_grad()
 def deletion_test(m, data):
-    """J12: delete a version and an attribute; measure deleted recall + retained drop."""
-    base = evaluate(m, data, answer_em=True)["answer_em"]
+    """J12: delete a version and an attribute; measure deleted recall + retained-vs-pre drop.
+    Retained accuracy is measured on the SAME retained set before and after deletion."""
+    DAY = 86400.0
     # (a) delete one historical version of attribute 0 (city v0 = Boston)
     del_a, del_v = 0, 0
+    del_u = m.bank.unit_index(del_a, del_v)
+    tau_del = (data.taus(del_a, del_v, "test") or [60 * DAY])[0]
+    ret_before_v = evaluate(m, data, skip={del_u})["answer_em"]              # retained set, before
     m.bank.delete_version(del_a, del_v)
-    del_recall = np.mean([_match(m.generate(q, data.taus(del_a, del_v, "test")[0] if data.taus(del_a, del_v, "test") else 60 * 86400.0), data.values[del_a][del_v])
-                          for q in data.queries(del_a, "test")]) if True else 0
-    retain_ver = evaluate(m, data, answer_em=True)["answer_em"]
+    del_recall = float(np.mean([_match(m.generate(q, tau_del), data.values[del_a][del_v])
+                                for q in data.queries(del_a, "test")]))
+    ret_after_v = evaluate(m, data)["answer_em"]                            # dead auto-skipped
     # (b) delete a whole single-version attribute (attr 4 = car)
     del_attr = 4
+    attr_u = {m.bank.unit_index(del_attr, 0)}
+    ret_before_a = evaluate(m, data, skip=attr_u | {del_u})["answer_em"]
     m.bank.delete_attribute(del_attr)
-    del_attr_recall = np.mean([_match(m.generate(q, 60 * 86400.0), data.values[del_attr][0])
-                               for q in data.queries(del_attr, "test")])
-    retain_attr = evaluate(m, data, answer_em=True)["answer_em"]
-    return {"pre_delete_em": base,
-            "deleted_version_recall": round(float(del_recall), 4),
-            "retain_after_version_del": round(retain_ver, 4), "retain_drop_v": round(base - retain_ver, 4),
-            "deleted_attribute_recall": round(float(del_attr_recall), 4),
-            "retain_after_attr_del": round(retain_attr, 4), "retain_drop_a": round(retain_ver - retain_attr, 4)}
+    del_attr_recall = float(np.mean([_match(m.generate(q, 60 * DAY), data.values[del_attr][0])
+                                     for q in data.queries(del_attr, "test")]))
+    ret_after_a = evaluate(m, data)["answer_em"]
+    return {"deleted_version_recall": round(del_recall, 4),
+            "retain_before_v": round(ret_before_v, 4), "retain_after_v": round(ret_after_v, 4),
+            "retain_drop_v": round(ret_before_v - ret_after_v, 4),
+            "deleted_attribute_recall": round(del_attr_recall, 4),
+            "retain_before_a": round(ret_before_a, 4), "retain_after_a": round(ret_after_a, 4),
+            "retain_drop_a": round(ret_before_a - ret_after_a, 4)}
 
 
 # ---- ablations -------------------------------------------------------------
