@@ -21,7 +21,7 @@ echo "[$(date +%H:%M)] downloading $REPO ($NSHARD shards) -> $DEST"
 printf '%s\n' $FILES | xargs -P 6 -I{} bash -c '
   f="{}"
   if [ -s "$f" ]; then echo "have $f"; else
-    curl -sL --retry 8 --retry-delay 3 -o "$f.part" "'"$BASE"'/$f" && mv "$f.part" "$f" && echo "got $f ($(du -h "$f" 2>/dev/null | cut -f1))"
+    curl -sL -C - --retry 20 --retry-delay 3 -o "$f.part" "'"$BASE"'/$f" && mv "$f.part" "$f" && echo "got $f ($(du -h "$f" 2>/dev/null | cut -f1))"
   fi'
 
 # verify all shards present
