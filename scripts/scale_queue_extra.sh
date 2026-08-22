@@ -25,8 +25,16 @@ run_model(){   # $1=model  $2=tag
   while [ "$(nrun)" -ge 1 ]; do sleep 60; done
 }
 
-echo "[$(date +%H:%M)] EXTRA: waiting for the main 3B/7B/14B queue to finish"
+echo "[$(date +%H:%M)] EXTRA: waiting for any GPU job to finish"
 while [ "$(nrun)" -ge 1 ]; do sleep 60; done
+
+# 14B TOFU gap first (was deprioritized so Omar's joint run had the GPU)
+if [ ! -f reports/tofu_14B_s0.json ]; then
+  echo "[$(date +%H:%M)] LAUNCH 14B tofu (deferred gap)"
+  CUDA_VISIBLE_DEVICES=0 nohup $PY scripts/tofu_run.py --forget 60 --retain 120 --steps 800 \
+    --base-model Qwen/Qwen2.5-14B-Instruct --tag 14B > logs/scale_14B_tofu.log 2>&1 </dev/null &
+  while [ "$(nrun)" -ge 1 ]; do sleep 60; done
+fi
 
 # weights come from ModelScope (HF throttled); load from the local dirs ms_download.sh writes
 wait_dl logs/ms_32b.log   && run_model "$HOME/models/Qwen2.5-32B-Instruct" 32B
