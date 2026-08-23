@@ -45,9 +45,9 @@ def test_temporal_routing():
     torch.manual_seed(0)
     b = _bank()
     # calibrate the temporal readout so version 0 wins inside [0,100d), version 1 after
-    opt = torch.optim.Adam([b.w_t.weight, b.w_t.bias, b.log_Tt], lr=0.05)
+    opt = torch.optim.Adam(list(b.w_t.parameters()) + [b.log_Tt], lr=0.05)
     idx0 = [i for i in range(b.n_units) if int(b.attr_id[i]) == 0]     # the two attr-0 versions
-    for _ in range(300):
+    for _ in range(600):
         opt.zero_grad()
         loss = 0.0
         for tau, gold in [(50 * DAY, 0), (60 * DAY, 0), (150 * DAY, 1), (400 * DAY, 1)]:

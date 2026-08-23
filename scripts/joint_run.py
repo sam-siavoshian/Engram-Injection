@@ -67,7 +67,7 @@ def calibrate_semantics(m, data, steps, seed):
 def calibrate_time(m, data, steps, seed):
     """J9: p_time version cross-entropy + pairwise margin across boundaries."""
     ex = [e for e in data.examples("train", "train") if data.n_versions(e[0]) > 1]
-    opt = _opt([m.bank.w_t.weight, m.bank.w_t.bias, m.bank.log_Tt], 5e-3)
+    opt = _opt(list(m.bank.w_t.parameters()) + [m.bank.log_Tt], 5e-3)
     rng = np.random.default_rng(seed + 2)
     for s in range(steps):
         opt.zero_grad(set_to_none=True)
@@ -85,8 +85,8 @@ def calibrate_time(m, data, steps, seed):
 def joint_finetune(m, data, steps, seed):
     """J10: activate the factorized gate; answer + sem-route + time-route + sparse."""
     ex = data.examples("train", "train")
-    opt = _opt([m.bank.U, m.bank.V, m.bank.c, m.bank.w_t.weight, m.bank.w_t.bias,
-                m.bank.log_Ts, m.bank.log_Tt], 1e-3)
+    opt = _opt([m.bank.U, m.bank.V, m.bank.c, m.bank.log_Ts, m.bank.log_Tt]
+               + list(m.bank.w_t.parameters()), 1e-3)
     rng = np.random.default_rng(seed + 3)
     for s in range(steps):
         opt.zero_grad(set_to_none=True)

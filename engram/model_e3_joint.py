@@ -60,7 +60,12 @@ class JointEngramBank(nn.Module):
         self.V = nn.Parameter(torch.zeros(self.n_units, n_layers, d_model))
         # semantic keys c_a (one per attribute) and temporal readout w_t; learned temperatures
         self.c = nn.Parameter(torch.randn(n_attr, d_model) * 0.02)
-        self.w_t = nn.Linear(5 * d_chi, 1)
+        # temporal readout: MLP over the chi features PLUS raw normalized (tau, t0, t1). The chi
+        # sin/cos features encode nearness-to-boundary, not interval interior, so a chi-only head
+        # (Eq 2) stalls at ~random. The 3 raw-time scalars make "t0 <= tau < t1" a simple threshold
+        # the MLP can express and generalize across attributes. (Deviation from Eq 2, flagged.)
+        self.w_t = nn.Sequential(nn.Linear(5 * d_chi + 3, 64), nn.GELU(), nn.Linear(64, 1))
+        self._t_scale = 400.0 * 86400.0                # normalization window for raw-time features
         self.log_Ts = nn.Parameter(torch.zeros(()))   # T_s = exp(log_Ts)
         self.log_Tt = nn.Parameter(torch.zeros(()))
         self._g = None                                 # cached gate for the current (q, tau)
@@ -77,7 +82,11 @@ class JointEngramBank(nn.Module):
     def _temporal_feats(self, tau):
         ct = torch.as_tensor(encode(float(tau)), dtype=torch.float32, device=self.chi0.device)  # (d_chi,)
         ct = ct[None, :].expand(self.n_units, -1)
-        return torch.cat([ct, self.chi0, self.chi1, ct * self.chi0, ct * self.chi1], dim=1)
+        S = self._t_scale
+        rtau = torch.full((self.n_units, 1), min(float(tau), T_END_INF) / S, device=self.chi0.device)
+        rt0 = (self.t0 / S).clamp(-1.0, 2.0)[:, None]
+        rt1 = (self.t1 / S).clamp(-1.0, 2.0)[:, None]                    # last version t1=inf -> capped at 2.0
+        return torch.cat([ct, self.chi0, self.chi1, ct * self.chi0, ct * self.chi1, rtau, rt0, rt1], dim=1)
 
     def _p_time(self, tau):
         """p_time(v|a,tau): softmax over versions within each attribute. (n_units,)"""
